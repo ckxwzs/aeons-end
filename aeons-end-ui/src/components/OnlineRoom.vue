@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
 import { MAGES, marketTemplateMissingSlots } from '@engine/data'
 import { resolvePublicOrigin, useOnlineRoom } from '../game/useOnlineRoom'
+import { parseTrustedOnlineTarget, type TrustedOnlineTarget, type TrustedTargetError } from '../game/online-target'
 import {
   ALL_ONLINE_BOX_IDS,
   ONLINE_SEASONS,
@@ -19,7 +20,8 @@ import '../styles/online-room.css'
 const emit = defineEmits<{ (event: 'close'): void }>()
 const { locale, t } = useI18n()
 const {
-  snapshot, status, error, pending, canResume, onlineMode, onlineAvailable, gameVersion, gameVersionSource,
+  snapshot, status, error, pending, canResume, onlineMode, onlineAvailable,
+  trustedTarget, setTrustedTarget, gameVersion, gameVersionSource,
   serverVersion, create, join, resume, act, leave,
 } = useOnlineRoom()
 
@@ -41,7 +43,9 @@ function readRoomCodeFromLocation(): string {
 function buildInviteUrl(roomCode: string): string {
   try {
     if (!roomCode) return ''
-    const origin = resolvePublicOrigin()
+    const origin = isStaticMode.value
+      ? trustedTarget.value?.httpsOrigin ?? null
+      : resolvePublicOrigin()
     if (!origin) return ''
     const url = new URL('/', origin)
     url.searchParams.set('room', roomCode)
@@ -105,6 +109,12 @@ const joinCode = ref(readRoomCodeFromLocation())
 const inviteCopied = ref(false)
 const inviteCopyFailed = ref(false)
 const inviteUrl = computed(() => buildInviteUrl(snapshot.value?.roomCode ?? ''))
+const hostInput = ref('')
+const pendingTarget = ref<TrustedOnlineTarget | null>(null)
+const hostError = ref<TrustedTargetError | ''>('')
+const hostErrorKey = computed<MessageKey | null>(() => hostError.value
+  ? `online.privateError.${hostError.value}` as MessageKey
+  : null)
 
 const enabledContent = computed(() => enabledOnlineContent(selectedBoxes.value))
 const availableMages = computed(() => {
@@ -139,8 +149,8 @@ const validationIssues = computed(() => {
   }
   return issues
 })
-const isStaticMode = computed(() => onlineMode === 'static' || !onlineAvailable)
-const canCreate = computed(() => onlineAvailable
+const isStaticMode = computed(() => onlineMode === 'static')
+const canCreate = computed(() => onlineAvailable.value
   && !pending.value
   && validationIssues.value.length === 0
   && mages.value.length >= 2
@@ -158,7 +168,7 @@ const errorText = computed(() => {
   return hasMessageKey(key) ? t(key) : `${t('online.error.unknown')} (${error.value})`
 })
 const statusKey = computed<MessageKey>(() => {
-  if (!onlineAvailable) return 'online.status.unavailable'
+  if (!onlineAvailable.value && !isStaticMode.value) return 'online.status.unavailable'
   switch (status.value) {
     case 'connecting': return 'online.status.connecting'
     case 'connected': return 'online.status.connected'
@@ -298,8 +308,39 @@ function submitCreate() {
 
 function submitJoin() {
   const code = joinCode.value.trim().toUpperCase()
-  if (!code || pending.value || !onlineAvailable) return
+  if (!code || pending.value || !onlineAvailable.value) return
   void join(code)
+}
+
+function resetPendingTarget() {
+  pendingTarget.value = null
+  hostError.value = ''
+}
+
+function inspectHostInput() {
+  hostError.value = ''
+  pendingTarget.value = null
+  const result = parseTrustedOnlineTarget(hostInput.value)
+  if (!result.ok) {
+    hostError.value = result.error
+    return
+  }
+  pendingTarget.value = result.target
+}
+
+function cancelPendingTarget() {
+  pendingTarget.value = null
+  hostError.value = ''
+}
+
+function confirmHostInput() {
+  const target = pendingTarget.value
+  if (!target) return
+  pendingTarget.value = null
+  hostError.value = ''
+  setTrustedTarget(target)
+  joinCode.value = target.roomCode
+  if (target.roomCode) void join(target.roomCode)
 }
 
 function submitResume() {
@@ -431,7 +472,60 @@ watch(snapshot, value => {
       </section>
 
       <template v-else>
-        <section class="online-room__panel">
+        <section v-if="isStaticMode" class="online-room__panel" data-online-private-panel>
+          <h3>{{ t('online.privateTitle') }}</h3>
+          <p class="online-room__hint">{{ t('online.privateHint') }}</p>
+          <form class="online-room__join" @submit.prevent="inspectHostInput">
+            <label class="online-room__field">
+              <span class="online-room__label">{{ t('online.privateInputLabel') }}</span>
+              <input
+                v-model="hostInput"
+                class="online-room__input"
+                type="text"
+                data-online-host-input
+                :placeholder="t('online.privatePlaceholder')"
+                autocomplete="off"
+                spellcheck="false"
+                @input="resetPendingTarget"
+              />
+            </label>
+            <button
+              class="btn primary online-room__submit"
+              type="submit"
+              data-online-host-inspect
+              :disabled="pending || !hostInput.trim()"
+            >
+              {{ t('online.privateInspect') }}
+            </button>
+          </form>
+          <p v-if="hostErrorKey" class="online-room__error" role="alert" data-online-host-error>
+            {{ t(hostErrorKey) }}
+          </p>
+          <div v-if="pendingTarget" class="online-room__target" data-online-host-target>
+            <p class="online-room__label">{{ t('online.privateTargetLabel') }}</p>
+            <dl class="online-room__target-list">
+              <dt>{{ t('online.privateTargetHost') }}</dt>
+              <dd data-online-target-host>{{ pendingTarget.host }}</dd>
+              <dt>{{ t('online.privateTargetRoom') }}</dt>
+              <dd data-online-target-room>{{ pendingTarget.roomCode || t('online.privateTargetNone') }}</dd>
+              <dt>{{ t('online.privateTargetSocket') }}</dt>
+              <dd data-online-target-socket>{{ pendingTarget.wsUrl }}</dd>
+            </dl>
+            <div class="online-room__target-actions">
+              <button class="btn primary" type="button" data-online-host-confirm @click="confirmHostInput">
+                {{ t('online.privateConfirm') }}
+              </button>
+              <button class="btn" type="button" data-online-host-cancel @click="cancelPendingTarget">
+                {{ t('online.privateCancel') }}
+              </button>
+            </div>
+          </div>
+          <p v-if="trustedTarget" class="online-room__hint" data-online-confirmed-target>
+            {{ t('online.privateConfigured', { host: trustedTarget.host }) }}
+          </p>
+        </section>
+
+        <section v-if="!isStaticMode" class="online-room__panel">
           <h3>{{ t('online.createTitle') }}</h3>
 
           <div class="online-room__field" data-online-scope>

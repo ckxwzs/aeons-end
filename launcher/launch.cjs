@@ -16,11 +16,14 @@ const MATCH_MODULE = path.join(SERVER_DIR, 'match.cjs');
 const {
   buildOriginAllowlist,
   buildHostAllowlist,
+  buildCrossOriginPolicy,
   parseHostHeader,
   normalizeOrigin,
+  normalizePagesOrigin,
   normalizeLanHost,
   normalizeTailscaleHost,
   hostForUrl,
+  isCrossOriginAllowed,
   isSameOriginHeader,
 } = require(path.join(SERVER_DIR, 'net-policy.cjs'));
 const { startServer } = require(GAME_SERVER);
@@ -79,6 +82,11 @@ Options:
                                   (RFC1918, 100.64/10, fc00::/7, fe80::/10).
   --tailscale-host <name.ts.net>  Accept exact Tailscale Serve HTTPS Host/Origin
                                   while the gateway stays on loopback.
+  --pages-origin <origin>         Allow one explicit HTTPS GitHub Pages origin
+                                  (e.g. https://ckxwzs.github.io, origin only, no
+                                  path) to open /ws to the exact --tailscale-host.
+                                  Requires --tailscale-host; the reverse proxy must
+                                  preserve the Host header.
   --tailscale-serve               Print the Tailscale Serve reverse-proxy command
                                   (requires --tailscale-host; never executes it).
   --web-port <port>               Gateway page port (default 5198).
@@ -104,6 +112,7 @@ function parseArgs(argv, env = process.env) {
     mode: 'loopback',
     lanHost: null,
     tailscaleHost: null,
+    pagesOrigin: null,
     tailscaleServe: false,
     webPort: DEFAULT_WEB_PORT,
     gamePort: DEFAULT_GAME_PORT,
@@ -137,6 +146,17 @@ function parseArgs(argv, env = process.env) {
         throw new Error(`--tailscale-host must be an exact *.ts.net hostname, got: ${value}`);
       }
       config.tailscaleHost = host;
+    } else if (arg === '--pages-origin') {
+      const value = argv[index + 1];
+      index += 1;
+      if (value === undefined) {
+        throw new Error('--pages-origin requires an explicit HTTPS origin (domain only)');
+      }
+      const origin = normalizePagesOrigin(value);
+      if (!origin) {
+        throw new Error(`--pages-origin must be an explicit HTTPS GitHub Pages origin without a path, got: ${value}`);
+      }
+      config.pagesOrigin = origin;
     } else if (arg === '--web-port') {
       const value = argv[index + 1];
       index += 1;
@@ -156,6 +176,9 @@ function parseArgs(argv, env = process.env) {
   }
   if (config.lanHost) config.mode = 'lan';
   else if (config.tailscaleHost) config.mode = 'tailscale';
+  if (config.pagesOrigin && !config.tailscaleHost) {
+    throw new Error('--pages-origin requires --tailscale-host');
+  }
   if (config.tailscaleServe && !config.tailscaleHost) {
     throw new Error('--tailscale-serve requires --tailscale-host');
   }
@@ -188,6 +211,16 @@ function validateLauncherConfig(raw = {}) {
     tailscaleHost = normalizeTailscaleHost(raw.tailscaleHost);
     if (!tailscaleHost) throw new Error('Tailscale mode requires an exact *.ts.net hostname');
   }
+  let pagesOrigin = null;
+  if (raw.pagesOrigin !== undefined && raw.pagesOrigin !== null) {
+    if (mode !== 'tailscale') {
+      throw new Error('pagesOrigin is only valid in Tailscale mode');
+    }
+    pagesOrigin = normalizePagesOrigin(raw.pagesOrigin);
+    if (!pagesOrigin) {
+      throw new Error('pagesOrigin must be an explicit HTTPS GitHub Pages origin without a path');
+    }
+  }
   const webPort = raw.webPort === undefined ? DEFAULT_WEB_PORT : raw.webPort;
   if (!Number.isInteger(webPort) || webPort < 1 || webPort > 65535) {
     throw new Error('webPort must be an integer between 1 and 65535');
@@ -216,6 +249,7 @@ function validateLauncherConfig(raw = {}) {
     mode,
     lanHost,
     tailscaleHost,
+    pagesOrigin,
     tailscaleServe: Boolean(raw.tailscaleServe),
     webPort,
     gamePort,
@@ -253,9 +287,17 @@ function buildAccessPolicy(config) {
     hosts.add(`${config.tailscaleHost}:443`);
     origins.add(`https://${config.tailscaleHost}`);
   }
+  let crossOriginPolicy = null;
+  if (config.mode === 'tailscale' && config.pagesOrigin) {
+    crossOriginPolicy = {
+      origin: config.pagesOrigin,
+      hosts: [config.tailscaleHost, `${config.tailscaleHost}:443`],
+    };
+  }
   return {
     hosts: [...hosts],
     origins: [...origins],
+    crossOriginPolicy,
   };
 }
 
@@ -344,6 +386,7 @@ function createGatewayHandler({
   indexHtml,
   hostSet,
   originSet,
+  crossOriginPolicy,
   getGamePort,
   proxiedSockets,
 }) {
@@ -378,11 +421,11 @@ function createGatewayHandler({
     }
     const origin = request.headers.origin;
     const normalizedOrigin = typeof origin === 'string' ? normalizeOrigin(origin) : null;
-    if (
-      normalizedOrigin === null
-      || !originSet.has(normalizedOrigin)
-      || !isSameOriginHeader(request.headers.host, origin)
-    ) {
+    const sameOrigin = normalizedOrigin !== null
+      && originSet.has(normalizedOrigin)
+      && isSameOriginHeader(request.headers.host, origin);
+    const crossOrigin = isCrossOriginAllowed(request.headers.host, origin, crossOriginPolicy);
+    if (!sameOrigin && !crossOrigin) {
       rejectUpgrade(socket, 403, 'Forbidden');
       return;
     }
@@ -622,6 +665,9 @@ async function startLauncher(rawOptions = {}) {
   const policy = buildAccessPolicy(config);
   const hostSet = buildHostAllowlist(policy.hosts);
   const originSet = buildOriginAllowlist(policy.origins);
+  const crossOriginPolicy = policy.crossOriginPolicy
+    ? buildCrossOriginPolicy(policy.crossOriginPolicy)
+    : undefined;
   const rawIndex = await fsp.readFile(indexFile, 'utf8');
   const runtimeConfig = {
     onlineMode: 'same-origin',
@@ -639,6 +685,7 @@ async function startLauncher(rawOptions = {}) {
       version: config.version,
       allowedOrigins: policy.origins,
       allowedHosts: policy.hosts,
+      crossOriginPolicy: policy.crossOriginPolicy || undefined,
       heartbeatIntervalMs: config.heartbeatIntervalMs,
     });
   } catch (error) {
@@ -654,6 +701,7 @@ async function startLauncher(rawOptions = {}) {
     indexHtml,
     hostSet,
     originSet,
+    crossOriginPolicy,
     getGamePort: () => gameHandle.port,
     proxiedSockets,
   });
@@ -729,6 +777,8 @@ async function startLauncher(rawOptions = {}) {
     tailscaleServeCommand,
     allowedHosts: policy.hosts,
     allowedOrigins: policy.origins,
+    pagesOrigin: config.pagesOrigin,
+    crossOriginPolicy: policy.crossOriginPolicy,
     close,
     get closing() {
       return closing;
@@ -774,6 +824,9 @@ async function main(argv = process.argv.slice(2)) {
   } else if (active.mode === 'tailscale') {
     console.log(`Mode:        Tailscale Serve reverse proxy for ${active.tailscaleHost} (gateway stays on loopback)`);
     console.log(`Tailnet page: ${handle.tailscaleUrl}`);
+    if (active.pagesOrigin) {
+      console.log(`Pages origin: ${active.pagesOrigin} -> wss://${active.tailscaleHost}/ws (exact Host/Origin pair only)`);
+    }
     console.log('Run this manually after starting the launcher (it is never executed automatically):');
     console.log(`  ${handle.tailscaleServeCommand}`);
     console.log('Only tailnet members can connect. Do not enable Tailscale Funnel.');

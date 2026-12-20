@@ -3,6 +3,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  createServerRoom,
+  installLoopbackWsRouter,
+  startLoopbackGameServer,
+} from './verify-static-online-harness.mjs'
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const projectRoot = resolve(scriptDirectory, '..')
@@ -82,14 +87,44 @@ async function runScenario(browser) {
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !document.querySelector('dialog[data-static-version-dialog]')?.hasAttribute('open'))
 
+  const onlineChunksBefore = requests.filter(item => /\/assets\/OnlineRoom-/.test(item.url)).length
+  expect(onlineChunksBefore === 0, 'online room chunk loaded eagerly')
+  expect(websockets.length === 0, 'websocket opened before online entry')
   await page.locator('[data-online-open]').click()
-  const onlineNotice = page.locator('dialog[data-static-online-notice][open]')
+  const onlineDialog = page.locator('dialog.online-room[open]')
+  await onlineDialog.waitFor()
+  const onlineNotice = page.locator('[data-online-static-notice]')
   await onlineNotice.waitFor()
   const onlineText = await onlineNotice.textContent() ?? ''
   expect(onlineText.includes('私网联机需房主邀请'), 'private network invitation notice missing')
-  record('静态联机入口说明需房主邀请', true)
-  await onlineNotice.getByRole('button').click()
-  await page.waitForFunction(() => !document.querySelector('dialog[data-static-online-notice]')?.hasAttribute('open'))
+  expect(websockets.length === 0, 'websocket opened when online dialog opened')
+  record('静态联机入口说明需房主邀请且默认零连接', true)
+  const hostInput = page.locator('[data-online-host-input]')
+  await hostInput.waitFor()
+  await hostInput.fill('http://host.tailnet.ts.net/?room=ABC234')
+  await page.locator('[data-online-host-inspect]').click()
+  await page.locator('[data-online-host-error]').waitFor()
+  expect(websockets.length === 0, 'websocket opened for rejected target')
+  await hostInput.fill('https://user@host.tailnet.ts.net/?room=ABC234')
+  await page.locator('[data-online-host-inspect]').click()
+  await page.locator('[data-online-host-error]').waitFor()
+  await hostInput.fill('https://host.tailnet.ts.net:8443/?room=ABC234')
+  await page.locator('[data-online-host-inspect]').click()
+  await page.locator('[data-online-host-error]').waitFor()
+  await hostInput.fill('https://example.com/?room=ABC234')
+  await page.locator('[data-online-host-inspect]').click()
+  await page.locator('[data-online-host-error]').waitFor()
+  expect(websockets.length === 0, 'websocket opened for invalid target')
+  await hostInput.fill('https://host.tailnet.ts.net/?room=ABC234')
+  await page.locator('[data-online-host-inspect]').click()
+  await page.locator('[data-online-host-target]').waitFor()
+  expect((await page.locator('[data-online-target-host]').textContent() ?? '').trim() === 'host.tailnet.ts.net', 'target host not shown')
+  expect((await page.locator('[data-online-target-room]').textContent() ?? '').trim() === 'ABC234', 'target room not shown')
+  expect((await page.locator('[data-online-target-socket]').textContent() ?? '').trim() === 'wss://host.tailnet.ts.net/ws', 'target socket not shown')
+  expect(websockets.length === 0, 'websocket opened before manual confirmation')
+  record('静态私网目标展示且确认前零连接', true)
+  await page.locator('dialog.online-room .online-room__close').click()
+  await page.waitForFunction(() => !document.querySelector('dialog.online-room')?.hasAttribute('open'))
 
   await page.locator('[data-codex-open]').click()
   const codexDialog = page.locator('dialog[data-codex-dialog][open]')
@@ -283,6 +318,51 @@ async function runMobileScenario(browser) {
   await context.close()
 }
 
+async function runPrivateOnlineScenario(browser, gamePort) {
+  const room = await createServerRoom(gamePort, {
+    mages: ['lash', 'mist'],
+    nemesis: 'rageborne',
+    difficulty: 'standard',
+  })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  try {
+    const wsRouter = await installLoopbackWsRouter(context, gamePort)
+    const page = await context.newPage()
+    const requests = []
+    const socketRecords = wsRouter.connections
+    const pageErrors = []
+    page.on('request', request => requests.push(request.url()))
+    page.on('pageerror', error => pageErrors.push(error.message))
+    await page.goto(`${BASE_URL}/?main-menu=1&lang=zh`, { waitUntil: 'networkidle' })
+    await page.locator('.main-menu').waitFor()
+    await page.locator('[data-online-open]').click()
+    await page.locator('dialog.online-room[open]').waitFor()
+    const input = page.locator('[data-online-host-input]')
+    await input.waitFor()
+    expect(socketRecords.length === 0, 'websocket opened before confirmation')
+    await input.fill(`https://node.tailnet.ts.net/?room=${room.roomCode}`)
+    await page.locator('[data-online-host-inspect]').click()
+    await page.locator('[data-online-host-target]').waitFor()
+    expect(socketRecords.length === 0, 'websocket opened while reviewing target')
+    await page.locator('[data-online-host-confirm]').click()
+    await page.waitForFunction(() => document.querySelector('[data-online-status]')?.getAttribute('data-online-status') === 'connected', null, { timeout: 15000 })
+    expect(socketRecords.length === 1, `unexpected websocket count: ${socketRecords.length}`)
+    expect(socketRecords[0]?.url === 'wss://node.tailnet.ts.net/ws', `unexpected websocket URL: ${socketRecords[0]?.url}`)
+    expect((await page.locator('[data-online-room-code]').textContent() ?? '').trim() === room.roomCode, 'room code mismatch')
+    await page.locator('[data-online-board]').waitFor()
+    expect(requests.some(url => /\/assets\/OnlineBoard-/.test(url)), 'OnlineBoard chunk was not loaded on demand')
+    const storage = await page.evaluate(() => Object.fromEntries(Object.keys(sessionStorage).map(key => [key, sessionStorage.getItem(key)])))
+    const scopedKey = 'aeons-end-online-seat:v2:https://node.tailnet.ts.net'
+    expect(storage[scopedKey] && storage[scopedKey].includes(room.roomCode), 'scoped seat credential missing')
+    expect(storage['aeons-end-online-seat'] === undefined, 'legacy unscoped seat credential used in static mode')
+    expect(pageErrors.length === 0, `online page errors: ${pageErrors.join(' | ')}`)
+    record('静态版确认目标后显式连接私网房主', true, `room=${room.roomCode} ws=${socketRecords[0]?.url}`)
+  } finally {
+    await context.close()
+    await room.close()
+  }
+}
+
 if (!existsSync(executablePath)) {
   console.error(`Chromium executable not found: ${executablePath}`)
   process.exit(1)
@@ -296,16 +376,20 @@ serverProcess.stdout.on('data', chunk => process.stdout.write(`[server] ${chunk}
 serverProcess.stderr.on('data', chunk => process.stderr.write(`[server] ${chunk}`))
 
 let browser
+let gameServer = null
 try {
   await waitForServer(`${BASE_URL}/`)
   browser = await chromium.launch({ executablePath, headless: true })
   await runScenario(browser)
   await runMobileScenario(browser)
+  gameServer = await startLoopbackGameServer('preview-13')
+  await runPrivateOnlineScenario(browser, gameServer.port)
 } catch (error) {
   record('运行时验证中断', false, error?.stack ?? String(error))
 } finally {
   if (browser) await browser.close()
   serverProcess.kill()
+  if (gameServer) await gameServer.close()
 }
 
 console.log(`Summary: ${results.filter(item => item.ok).length}/${results.length} passed`)

@@ -10,6 +10,7 @@
     "build:static": "vite build --mode static --outDir dist-static --emptyOutDir",
     "build:pages": "vite build --mode pages --outDir dist-pages --emptyOutDir",
     "verify:static": "node ../scripts/verify-static-build.mjs",
+    "verify:pages": "node ../scripts/verify-static-build.mjs --pages",
     "build:local-demo": "npm run generate:images && vite build --mode local-demo --outDir ../local-demo-site --emptyOutDir && node ../scripts/generate-local-update-manifest.mjs",
     "generate:images": "node ../scripts/generate-image-imports.mjs && python ../scripts/generate-card-thumbs.py",
     "preview": "vite preview",

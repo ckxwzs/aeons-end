@@ -1,61 +1,70 @@
 # 固定网址静态试玩版：发布校验与同址回滚工作流
 
-适用于 `aeons-end-ui` 的 `static` 模式。静态版只发布运行所需资源：Vue 前端、引擎、卡图与缩略图打包产物；不包含游戏服务器、WebSocket、校对后台、调试面板、Gallery 开发工具、源映射或机器路径。默认版本为 `preview-13`，可用 `VITE_GAME_VERSION` 覆盖。
+适用于 `aeons-end-ui` 的 `static` 与 `pages` 两种静态构建模式。静态版只发布运行所需资源：Vue 前端、引擎、卡图与缩略图打包产物；不包含游戏服务器、WebSocket 服务端、校对后台、调试面板、Gallery 开发工具、源映射或机器路径。`static` 与 `pages` 都保留按需加载的联机客户端分块，用于访客**手动确认**后连接私网房主，但默认不发起任何联机连接。默认版本为 `preview-13`，可用 `VITE_GAME_VERSION` 覆盖。
 
 ## 1. 构建与产物
 
 ```bash
 cd aeons-end-ui
-npm run build:static
+npm run build:static   # 根路径固定域名：dist-static
+npm run build:pages    # GitHub Pages 子路径：dist-pages
 ```
 
-- 脚本：`vite build --mode static --outDir dist-static --emptyOutDir`。
-- 版本：`import.meta.env.VITE_GAME_VERSION || 'preview-13'`；构建同时写入根目录 `/version.json`，字段为 `version`、`mode: "static"`、`builtAt`，可选 `notes` / `notesZh` 供版本面板展示更新说明。
-- 根路径：`base: '/'`，所有资源引用 `/assets/...`，可直接挂在固定 HTTPS 域名的站点根。
-- 资源：`generated-image-imports.ts` 与 `card-thumbs/` 中的卡图、面板、token、背景随构建打入 `dist-static/assets/`，运行时不读取 `/image-database/`。
-- 静态模式裁剪：`DebugPanel`、`OnlineRoom`、`UiGallery` 在构建期解析为空组件；`debug-panel.css` 不进入样式包；`App.vue` 的 Ctrl+D、Gallery、背景调试路由在静态模式关闭。
-- 缓存文件：构建额外产出 `_headers`（Netlify / Cloudflare Pages 格式）与 `vercel.json` 的 `headers` 配置；其他静态托管按同等规则配置。
+- `static`：`vite build --mode static --outDir dist-static --emptyOutDir`；`base: '/'`，资源引用 `/assets/...`，产出 `index.html`、`assets/`、`favicon.svg`、`version.json`、`_headers`、`vercel.json`。
+- `pages`：`vite build --mode pages --outDir dist-pages --emptyOutDir`；`base: './'`，入口引用 `./assets/...` 以便挂在 `https://<user>.github.io/<repo>/` 子路径；产出 `index.html`、`assets/`、`favicon.svg`、`version.json`、`.nojekyll`，不产出 `_headers` / `vercel.json`（GitHub Pages 不读取这两份平台缓存配置）。
+- 版本：`import.meta.env.VITE_GAME_VERSION || 'preview-13'`；构建写入 `version.json`，字段为 `version`、`mode: "static"`、`builtAt`，可选 `notes` / `notesZh` 供版本面板展示更新说明。静态模式在 `import.meta.env.BASE_URL` 下请求 `version.json`：`static` 为 `/version.json`，`pages` 为页面所在子路径的相对 `version.json`。
+- 资源：`generated-image-imports.ts` 与 `card-thumbs/` 中的卡图、面板、token、背景随构建打入 `assets/`，运行时不读取 `/image-database/`。
+- 静态模式裁剪：`DebugPanel`、`UiGallery` 在构建期解析为 `StaticEmpty.vue`；`online-loopback.ts` 替换为静态桩（`resolveLegacyOnlineUrl()` 返回 `null`，不兼容 `?onlineWs=` 覆盖）；`debug-panel.css` 不进入样式包；`App.vue` 的 Ctrl+D、Gallery、背景调试路由在静态模式关闭。`OnlineRoom`、`OnlineBoard` 保留为懒加载分块，不出现在 `index.html` 预加载中，只在打开联机对话框或进入房间时请求（旧文档“OnlineRoom 解析为空组件/不加载”的说法已过期）。
 
 ## 2. 缓存配置
 
 | 路径 | Cache-Control | 说明 |
 | --- | --- | --- |
 | `/`、`/index.html` | `no-cache` | 每次打开重新验证，确保拿到最新入口 |
-| `/version.json` | `no-cache, no-store, must-revalidate` | 版本检查使用 `fetch('/version.json?t=…', { cache: 'no-store' })` |
+| `/version.json` | `no-cache, no-store, must-revalidate` | 版本检查使用 `fetch(version.json?t=…, { cache: 'no-store' })` |
 | `/favicon.svg` | `no-cache` | 固定文件名，重新验证 |
 | `/assets/*` | `public, max-age=31536000, immutable` | 文件名带内容指纹，可长期缓存 |
 
-`version.json` 与前端代码只发同源 GET 请求；不访问 `localhost`、`127.0.0.1`、WebSocket 或任何 `/api` 后台。
+`_headers` 与 `vercel.json` 只为 `static` 构建生成；`pages` 构建依赖 GitHub Pages 默认缓存行为，若需严格控制缓存头须在托管侧另行确认。默认情况下，页面只发同源 GET 请求（静态资源、`version.json`）；只有访客在联机面板粘贴邀请地址、检查并**手动确认目标**后，才会打开 `wss://<确认的主机>/ws`。静态版不访问 `/api` 后台，也不访问 `localhost`、`127.0.0.1` 或本机游戏服务。
 
 ## 3. 发布前校验清单
 
-1. 确认源码基线、工作区与版本号，先构建：
+1. 确认源码基线、工作区与版本号，先构建需要的模式：
    ```bash
    cd aeons-end-ui
    npm run build:static
+   npm run build:pages
    ```
-   需要发布新版本时在命令前设置 `VITE_GAME_VERSION=preview-14`（或对应版本），并确认 `dist-static/version.json` 的 `version` 与之一致。
-2. 运行静态产物校验（检查版本、根路径、缓存配置、必需资源、禁止项）：
+   需要新的构建版本号时才设置 `VITE_GAME_VERSION`。当前构建版本、`version.json` 与联机版本握手保持 `preview-13`：打包前不要设置 `VITE_GAME_VERSION`，并确认 `dist-static/version.json` 与 `dist-pages/version.json` 的 `version` 均为 `preview-13`。
+2. 运行静态产物校验（按模式检查）：
    ```bash
    cd aeons-end-ui
-   npm run verify:static
+   npm run verify:static   # 检查 dist-static
+   npm run verify:pages    # 检查 dist-pages（--pages）
    ```
-   必须通过：`dist-static/version.json` 版本一致；`index.html` 使用 `/assets/` 根路径且引用文件存在；`_headers` 与 `vercel.json` 包含缓存规则；无 `.map`；无 `DebugPanel` / `OnlineRoom` / `OnlineBoard` / `UiGallery` / `SubBoardLayoutEditor` 代码块；所有文本产物不含 `ws://`、`wss://`、`localhost`、`127.0.0.1`、`sourceMappingURL`、`card_review`、`D:/UserData`、`C:/Users` 等禁止字符串。
-3. 运行隔离回环端口（默认 5363）的生产静态版实测：
+   必须通过：`version.json` 版本一致且 `mode: "static"`；`static` 的 `index.html` 使用 `/assets/` 绝对根路径，`pages` 使用 `./assets/` 相对路径；必需文件齐全（`static` 含 `_headers` 与 `vercel.json`，`pages` 含 `.nojekyll` 且不含这两份文件）；`_headers` / `vercel.json` 含缓存规则；无 `.map`；无 `DebugPanel` / `UiGallery` / `SubBoardLayoutEditor` 等开发模块；`OnlineRoom` 与 `OnlineBoard` 懒加载分块存在且未被 `index.html` 预加载；所有文本产物不含 `ws://`、`wss://`、`localhost`、`127.0.0.1`、回环 IP、`sourceMappingURL`、`card_review`、`D:/UserData`、`C:/Users` 等禁止字符串。
+3. 运行隔离回环端口的静态版实测（默认 5363，服务 `dist-static`）：
    ```bash
    cd ..
    node scripts/verify-static-runtime.mjs
    ```
-   覆盖：主菜单与版本信息 `preview-13`；版本面板检查更新；静态联机入口提示“私网联机需房主邀请”且不发起连接；图鉴与大图加载；引导教学；开局并自动保存；Ctrl+D 无调试面板；对局中不检查更新也不强刷；回主菜单出现新版本通知；确认弹窗可取消、确认后带 `?v=` 重载；更新后存档保留；存档导出、清空后导入恢复；模拟同址回滚（低版本也提示）与确认；390×844 手机视口图鉴与开局；全部请求同源只读静态资源，无后台/本机/WebSocket 请求，无页面或控制台错误。实测 19/19 通过。
-4. 人工复核产物目录只包含 `index.html`、`assets/`、`favicon.svg`、`version.json`、`_headers`、`vercel.json`；不得出现 `scripts/`、`card_review/`、`aeons-end-server/`、`aeons-end-desktop/`、`image-database/`、校对草稿、日志或机器路径。
-5. 在拟发布宿主（HTTPS）上确认：首页与 `version.json` 响应头和缓存规则生效；`/assets/*` 返回长缓存头；强刷或新开标签首屏可加载；断网后已加载页面可继续单机游玩。
+   当前脚本覆盖：主菜单与版本信息 `preview-13`；版本面板检查更新；静态联机入口说明“私网联机需房主邀请”且打开对话框、点击检查/展示目标、取消前均零 WebSocket；拒绝 http、用户信息、非 443 端口、非 `*.ts.net`/公网域名、子路径、额外查询参数、非法房间码；图鉴与大图加载；引导教学；开局并自动保存；Ctrl+D 无调试面板；对局中不检查更新也不强刷；回主菜单出现新版本通知；确认弹窗可取消、确认后带 `?v=` 重载；更新后存档保留；存档导出、清空后导入恢复；模拟同址回滚（低版本也提示）与确认；390×844 手机视口图鉴与开局；只发同源只读请求且无页面或控制台错误；以及回环模拟的私网房主流程——检查 `https://node.tailnet.ts.net/?room=…`、确认前零连接、确认后仅连 `wss://node.tailnet.ts.net/ws` 并应用按目标隔离的座位令牌。发布前必须在当前源码上重跑上述校验并保存日志。
+4. 人工复核产物目录：`static` 只含 `index.html`、`assets/`、`favicon.svg`、`version.json`、`_headers`、`vercel.json`；`pages` 只含 `index.html`、`assets/`、`favicon.svg`、`version.json`、`.nojekyll`。不得出现 `scripts/`、`card_review/`、`aeons-end-server/`、`aeons-end-desktop/`、`image-database/`、校对草稿、日志或机器路径。
+5. 真实托管（HTTPS）上线前确认：首页与 `version.json` 响应头和缓存规则生效；`/assets/*` 返回长缓存头；强刷或新开标签首屏可加载；断网后已加载页面可继续单机游玩；`pages` 的子路径资源与 `version.json` 均能相对解析。GitHub Pages 尚未上线，真实平台缓存头待实测。
 
 ## 4. 更新与发布步骤
 
-1. 用新的 `VITE_GAME_VERSION` 构建并完成第 3 节校验；保留上一版完整 `dist-static` 目录及版本清单（建议至少保留上一版全部指纹资源与入口）。
+1. 用新的 `VITE_GAME_VERSION` 构建（当前保持 `preview-13`，不升版本号）并完成第 3 节校验；保留上一版完整产物目录及版本清单（建议至少保留上一版全部指纹资源与入口）。
 2. **先上传新版本新增或变化的 `/assets/*` 与 `/favicon.svg`**，保留旧版本所有指纹文件，不在发布窗口删除旧资源；这样旧标签页仍能加载其引用的旧 JS/卡图，不会因缺文件中断。
-3. 最后原子替换同一网址的 `/index.html` 与 `/version.json`（可同时更新 `_headers` / `vercel.json`）；固定网址始终指向最近一次通过验收的整包。
-4. 客户端行为：主菜单挂载时才请求 `version.json`；版本与当前 `GAME_VERSION` 不同即显示可用版本通知，绝不自动刷新。对局进行中不轮询、不弹更新、不刷新；返回主菜单后提示，点击“更新到 …”弹出确认框，确认后写入 `?v=<version>` 并重载页面。浏览器存档 `aeons-end-saves-v3` 位于同源 localStorage，重载后保留。
+3. 最后原子替换同一网址的 `/index.html` 与 `/version.json`（`static` 可同时更新 `_headers` / `vercel.json`）；固定网址始终指向最近一次通过验收的整包。
+4. 客户端行为：主菜单挂载时才请求同源 `version.json`；版本与当前 `GAME_VERSION` 不同即显示可用版本通知，绝不自动刷新。对局进行中不轮询、不弹更新、不刷新；返回主菜单后提示，点击“更新到 …”弹出确认框，确认后写入 `?v=<version>` 并重载页面。浏览器存档 `aeons-end-saves-v3` 位于同源 localStorage，重载后保留。
+
+### 版本与打包约定
+
+- 构建版本、`version.json` 与联机版本握手保持一致（当前 `preview-13`：不设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 仍为 `preview-13`；非回环连接缺少或不匹配 `clientVersion` 会收到 `VERSION_MISMATCH`）。
+- 打包工具位于 `tools/`：在线/静态使用 `tools/package_platform.py`（包含 `launcher/`、`aeons-end-server/net-policy.cjs` 与最新 `dist` / `dist-static`），Pages 使用 `tools/package_pages.py`（取 `dist-pages`）。均须依次执行 `--dry-run` / `--create` / `--verify`，且不覆盖既有产物。
+- 发布前需先停写源码、重跑全量校验并保存日志，再确认发布与上传授权。
+- 旧构建产物早于当前手动选房主流程，含旧文案“独立静态站不提供联机”，不能直接推送或替代当前构建；须在当前源码冻结、校验并重新构建后再发布。
 
 ## 5. 同址回滚工作流
 
@@ -66,15 +75,33 @@ npm run build:static
 
 ## 6. 存档导入导出核实
 
-- 入口：主菜单 → 读取存档 → 静态版顶部工具栏“导出存档 / 导入存档”，仅在 `static` 模式显示。
+- 入口：主菜单 → 读取存档 → 静态版顶部工具栏“导出存档 / 导入存档”，仅在 `static` / `pages` 模式显示。
 - 导出文件为 JSON 信封：`{ format: "aeons-end-saves-export", version: 1, exportedAt, saves: [...] }`；`saves` 为当前 localStorage 中经 `readGameSaves` 迁移校验后的存档。导出不发送网络请求。
 - 导入接受上述信封或原始存档数组，经 `readGameSaves` 校验/迁移后按 `id` 合并（同 id 以导入内容覆盖），保留无法识别条目的原数据，写回 `localStorage['aeons-end-saves-v3']` 并刷新页面。空文件、无效 JSON、无可用存档或写入失败会提示错误且不覆盖。
 - 同网址更新、回滚不改 origin，存档自动保留；更换网址前必须由玩家导出并在新网址导入，不提供云同步。
 - 已实测：导出的文件名与内容格式正确；清空 localStorage 后导入同一文件，存档数量与内容恢复；更新与回滚重载后存档仍可读取。
 
-## 7. 静态版入口与限制
+## 7. 静态版联机入口与受信任目标
 
-- 联机入口在静态模式显示“私网联机需房主邀请”并打开说明弹窗：本固定网址试玩版仅提供单人与同屏模式，不连接本地或远程房间服务；私网联机需由房主启动房间并发送邀请。
-- 静态版不含 WebSocket/联机房间代码，不向访客的 `127.0.0.1` 发起连接；私网代理与邀请属于另一工作包，不在本产物内。
-- 版本检查只读取同源 `/version.json`，不需要游戏服务器；托管平台若拦截 `version.json` 会导致检查失败，需在发布校验时确认。
-- 未验项：真实 HTTPS 托管的访问速度与 CDN 行为、不同浏览器/真机矩阵、跨设备联机、实际域名上的平台缓存头实现（本轮未上传或部署）。
+- 默认零连接：主菜单与联机对话框打开、甚至点击“检查目标”时都不会创建 WebSocket；只有核对目标并点击“确认连接”后才连接。联机对话框提示“私网联机需房主邀请”，面板标题“私网房主连接”，输入框接受房主邀请地址，按钮为“检查目标”/“确认连接”/“取消”。
+- 确认前展示“待确认目标”：主机、房间（无 `room` 参数时显示“无（确认后输入房间码）”）、连接地址 `wss://<host>/ws`。确认后有 `room` 则自动加入该房间，否则由玩家确认目标后输入房间码。邀请链接只含房间码、不含座位令牌。
+- 客户端受信任目标限制（`aeons-end-ui/src/game/online-target.ts`）：仅允许 `https:`；禁止用户名/密码；仅标准 HTTPS 端口（显式端口一律拒绝）；仅根路径 `/`；查询参数只允许至多一个 `room`，值须匹配 `^[A-Z2-9]{6}$`；主机必须是精确 `*.ts.net` 主机名或私网 IPv4/IPv6（RFC1918 `10/8`、`172.16/12`、`192.168/16`，`100.64/10` 含 Tailscale 地址，`169.254/16`，IPv6 ULA `fc00::/7`，IPv6 链路本地 `fe80::/10`）。`http://`、`localhost`、`127.0.0.1`、公网域名、子路径、额外参数、非法房间码均被拒绝并显示双语错误。
+- 座位隔离：静态模式的座位凭据只保存在 `sessionStorage['aeons-end-online-seat:v2:<httpsOrigin>']`，不使用旧版无作用域键；切换房主目标会切换作用域，旧令牌不会发送到新主机。已入座断线自动重连沿用该主机作用域的座位令牌；邀请链接为 `https://<确认主机>/?room=<房间码>`。
+- 版本握手：`create` / `join` / `reconnect` 携带构建版本 `clientVersion`（当前 `preview-13`）；非回环连接（LAN、Tailscale Serve、Pages 跨源）缺少或版本不匹配会在建房/加入前返回 `VERSION_MISMATCH`，仅直连回环客户端兼容缺省版本。
+
+### 房主侧：Pages 跨源接入的 Tailscale 要求
+
+- 固定网址 Pages 页面（`https://<user>.github.io`）要连接房主的 Tailscale Serve `wss://<name>.ts.net/ws`，房主需以：
+  ```powershell
+  launcher\Play.bat --tailscale-host my-pc.tail1234.ts.net --pages-origin https://ckxwzs.github.io --tailscale-serve
+  ```
+  启动，并**手动**在另一窗口运行 `tailscale serve --bg http://127.0.0.1:5198`（启动器只打印命令，不执行、不读取 Tailscale 凭据）。
+- `--pages-origin` 只能与 `--tailscale-host` 同时使用，不能与 `--lan-host` 组合；只接受单个精确 `https://<name>.github.io` Origin（无路径、端口、查询、末尾 `/`）；仅对“该精确 Origin + 精确 `*.ts.net` Host（含 `:443`）”这一对开放 `/ws`，其他 Origin/Host/路径/带查询字符串请求 403/404。
+- 反向代理必须保留原始 `Host` 头（转发到回环网关时仍为 `my-pc.tail1234.ts.net`，不要改写为 `127.0.0.1`），否则 Host 校验 403。仅同一 Tailscale 私网成员可访问，**不要启用 Funnel**；页面 HTTP 服务仍按 Host 允许列表提供，同源/回环与旧 LAN 行为不变。仅房主在有 Tailscale 的机器上运行启动器；访客设备需加入同一 Tailscale 网络才能解析并访问房主的 `*.ts.net` Serve 地址。
+- 上述跨源组合仍执行版本握手：Pages 端构建版本须与房主启动器版本一致（当前均为 `preview-13`）。
+
+## 8. 已核对限制与旧文案
+
+- GitHub Pages 未上传、未部署，当前没有上线地址；`ckxwzs.github.io` 仅作为参数校验/本机模拟示例。未在真实 GitHub Pages HTTPS 页面与异地 Tailscale 房主之间跨机实测；未真实运行 `tailscale serve`，未验证真实证书/TLS/`wss://` 链路、Host 转发细节、Funnel 行为或平台缓存头。
+- `static` / `pages` 的私网连接仅在回环端口用保留 `Host`/`Origin` 与本机模拟目标测试；LAN/Tailscale 仅在回环模拟，未做真实局域网、Tailscale、真机跨机测试。发布/上传、素材分发授权与跨机验收仍需用户确认。
+- 旧文案清理：文档中“静态版不含联机代码/OnlineRoom 为空组件”“不发起联机连接”“独立静态站不提供联机”“私有代理与邀请属于另一工作包，不在本产物内”等均已过期，不再作为现状依据。源码消息表 `zh.ts`/`en.ts` 中仍保留未被界面引用的旧键 `menu.static.onlineNoticeTitle` / `menu.static.onlineNoticeBody`（内容仍写“仅提供单人与同屏模式，不连接本地或远程房间服务”），当前界面不渲染这两个键；待允许改源码时清理，避免后续误用。旧构建产物仍含旧文案/旧行为，发布前需重新构建。

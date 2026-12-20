@@ -1,4 +1,6 @@
-import { getCurrentScope, onScopeDispose, ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref } from 'vue'
+import { resolveLegacyOnlineUrl } from './online-loopback'
+import type { TrustedOnlineTarget } from './online-target'
 
 export interface OnlineAction {
   type: string
@@ -140,10 +142,9 @@ export const GAME_VERSION = import.meta.env.VITE_GAME_VERSION || 'preview-13'
 export const GAME_VERSION_SOURCE = 'build' as const
 
 const IS_STATIC_BUILD = import.meta.env.MODE === 'static' || import.meta.env.MODE === 'pages'
-const LEGACY_ONLINE_URL = 'ws://127.0.0.1:5197'
-const LEGACY_ONLINE_URL_PATTERN = /^ws:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}$/
 const SAME_ORIGIN_WS_PATH = '/ws'
-const STORAGE_KEY = 'aeons-end-online-seat'
+const STORAGE_KEY_PREFIX = 'aeons-end-online-seat:v2:'
+const LEGACY_STORAGE_KEY = 'aeons-end-online-seat'
 const MAX_RECONNECT_ATTEMPTS = 5
 const RECONNECT_DELAYS = [250, 500, 1000, 2000, 4000]
 const HEARTBEAT_INTERVAL_MS = 15000
@@ -221,24 +222,18 @@ export function resolveOnlineEndpoint(): OnlineEndpoint {
       }
     }
   }
-  try {
-    if (typeof window !== 'undefined') {
-      const override = new URLSearchParams(window.location.search).get('onlineWs')
-      if (override && LEGACY_ONLINE_URL_PATTERN.test(override)) {
-        return { mode: 'loopback', url: override }
-      }
-    }
-  } catch {
-    // Fall back to the default loopback server.
-  }
-  return { mode: 'loopback', url: LEGACY_ONLINE_URL }
+  const legacyUrl = resolveLegacyOnlineUrl()
+  if (legacyUrl) return { mode: 'loopback', url: legacyUrl }
+  return { mode: 'loopback', url: null }
 }
 
-function readStoredCredential(): SeatCredential | null {
+function storageKey(scope: string): string {
+  return `${STORAGE_KEY_PREFIX}${scope}`
+}
+
+function parseCredential(raw: string | null): SeatCredential | null {
+  if (!raw) return null
   try {
-    if (typeof sessionStorage === 'undefined') return null
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') return null
     const value = parsed as Record<string, unknown>
@@ -259,10 +254,28 @@ function readStoredCredential(): SeatCredential | null {
   }
 }
 
-function persistCredential(credential: SeatCredential) {
+function readStoredCredential(scope: string): SeatCredential | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null
+    return parseCredential(sessionStorage.getItem(storageKey(scope)))
+  } catch {
+    return null
+  }
+}
+
+function readLegacyCredential(): SeatCredential | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null
+    return parseCredential(sessionStorage.getItem(LEGACY_STORAGE_KEY))
+  } catch {
+    return null
+  }
+}
+
+function persistCredential(scope: string, credential: SeatCredential) {
   try {
     if (typeof sessionStorage === 'undefined') return
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+    sessionStorage.setItem(storageKey(scope), JSON.stringify({
       roomCode: credential.roomCode,
       token: credential.token,
       seatIndex: credential.seatIndex,
@@ -272,10 +285,19 @@ function persistCredential(credential: SeatCredential) {
   }
 }
 
-function removeStoredCredential() {
+function removeStoredCredential(scope: string) {
   try {
     if (typeof sessionStorage === 'undefined') return
-    sessionStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(storageKey(scope))
+  } catch {
+    // Storage unavailable.
+  }
+}
+
+function removeLegacyCredential() {
+  try {
+    if (typeof sessionStorage === 'undefined') return
+    sessionStorage.removeItem(LEGACY_STORAGE_KEY)
   } catch {
     // Storage unavailable.
   }
@@ -284,9 +306,24 @@ function removeStoredCredential() {
 export function useOnlineRoom() {
   const endpoint = resolveOnlineEndpoint()
   const onlineMode = endpoint.mode
-  const onlineUrl = endpoint.url
-  const onlineAvailable = onlineMode !== 'static' && onlineUrl !== null
-  let credentials = readStoredCredential()
+  const staticTarget = ref<TrustedOnlineTarget | null>(null)
+  let activeScope: string | null = IS_STATIC_BUILD ? null : endpoint.url
+  let credentials: SeatCredential | null = activeScope ? readStoredCredential(activeScope) : null
+  if (
+    !IS_STATIC_BUILD
+    && credentials === null
+    && onlineMode === 'same-origin'
+    && endpoint.url !== null
+  ) {
+    const legacy = readLegacyCredential()
+    if (legacy) {
+      credentials = legacy
+      persistCredential(endpoint.url, legacy)
+      removeLegacyCredential()
+    }
+  }
+  const onlineUrl = computed(() => IS_STATIC_BUILD ? staticTarget.value?.wsUrl ?? null : endpoint.url)
+  const onlineAvailable = computed(() => onlineUrl.value !== null)
 
   const snapshot = ref<OnlineSnapshot | null>(null)
   const status = ref<OnlineStatus>('idle')
@@ -325,13 +362,14 @@ export function useOnlineRoom() {
 
   function setCredentials(next: SeatCredential) {
     credentials = next
-    persistCredential(next)
+    if (activeScope) persistCredential(activeScope, next)
     updateCanResume()
   }
 
   function clearCredentials() {
     credentials = null
-    removeStoredCredential()
+    if (activeScope) removeStoredCredential(activeScope)
+    if (!IS_STATIC_BUILD && onlineMode === 'same-origin') removeLegacyCredential()
     updateCanResume()
   }
 
@@ -687,8 +725,9 @@ export function useOnlineRoom() {
   }
 
   function openSocket(kind: ConnectKind, buildRequest: () => Record<string, unknown>) {
-    if (!onlineUrl) throw new Error('Online multiplayer is unavailable')
-    const ws = new WebSocket(onlineUrl)
+    const url = onlineUrl.value
+    if (!url) throw new Error('Online multiplayer is unavailable')
+    const ws = new WebSocket(url)
     socket = ws
     currentKind = kind
     joined = false
@@ -722,7 +761,7 @@ export function useOnlineRoom() {
     buildRequest: () => Record<string, unknown>,
   ): Promise<boolean> {
     if (disposed) return Promise.resolve(false)
-    if (!onlineAvailable) {
+    if (!onlineAvailable.value) {
       error.value = 'ONLINE_UNAVAILABLE'
       setStatus('closed')
       return Promise.resolve(false)
@@ -773,7 +812,7 @@ export function useOnlineRoom() {
 
   function resume(): Promise<boolean> {
     if (disposed) return Promise.resolve(false)
-    if (!onlineAvailable) {
+    if (!onlineAvailable.value) {
       error.value = 'ONLINE_UNAVAILABLE'
       setStatus('closed')
       return Promise.resolve(false)
@@ -848,7 +887,7 @@ export function useOnlineRoom() {
     })
   }
 
-  function leave() {
+  function resetSession(clearStored: boolean) {
     clearReconnectTimer()
     reconnectAttempt = 0
     currentKind = null
@@ -859,14 +898,38 @@ export function useOnlineRoom() {
     inRoom = false
     handshakeBusy = false
     lastSeq = null
-    credentials = null
-    removeStoredCredential()
+    serverVersion.value = ''
     snapshot.value = null
     error.value = ''
+    if (clearStored) {
+      credentials = null
+      if (activeScope) removeStoredCredential(activeScope)
+      if (!IS_STATIC_BUILD && onlineMode === 'same-origin') removeLegacyCredential()
+    } else {
+      credentials = null
+    }
     resolveReadyWaiters(false)
     failActQueue()
     setStatus('closed')
     syncPending()
+  }
+
+  function leave() {
+    resetSession(true)
+  }
+
+  function setTrustedTarget(next: TrustedOnlineTarget) {
+    if (!IS_STATIC_BUILD) return
+    if (activeScope === next.httpsOrigin) {
+      staticTarget.value = next
+      return
+    }
+    resetSession(false)
+    staticTarget.value = next
+    activeScope = next.httpsOrigin
+    credentials = readStoredCredential(activeScope)
+    error.value = ''
+    setStatus('idle')
   }
 
   function dispose() {
@@ -899,6 +962,8 @@ export function useOnlineRoom() {
     onlineMode,
     onlineUrl,
     onlineAvailable,
+    trustedTarget: staticTarget,
+    setTrustedTarget,
     gameVersion: GAME_VERSION,
     gameVersionSource: GAME_VERSION_SOURCE,
     serverVersion,

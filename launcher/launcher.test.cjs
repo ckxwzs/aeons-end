@@ -20,6 +20,7 @@ const WsClient = require('../aeons-end-server/node_modules/ws');
 const TEST_PORT = 5372;
 const LAN_HOST = '192.168.50.10';
 const TAILSCALE_HOST = 'demo.tail1234.ts.net';
+const PAGES_ORIGIN = 'https://ckxwzs.github.io';
 const VALID_CONFIG = {
   mages: ['jian', 'brama'],
   nemesis: 'rageborne',
@@ -315,6 +316,40 @@ test('parseArgs keeps loopback defaults and rejects arbitrary addresses', () => 
   assert.throws(() => parseArgs(['--host', '127.0.0.1'], {}), /Unknown option/);
   assert.throws(() => parseArgs(['--lan-host', '192.168.1.20', '--tailscale-host', TAILSCALE_HOST], {}), /cannot be combined/);
   assert.throws(() => parseArgs(['--tailscale-serve'], {}), /requires --tailscale-host/);
+
+  const pages = parseArgs(['--tailscale-host', TAILSCALE_HOST, '--pages-origin', PAGES_ORIGIN], {});
+  assert.equal(pages.mode, 'tailscale');
+  assert.equal(pages.pagesOrigin, PAGES_ORIGIN);
+  assert.throws(() => parseArgs(['--pages-origin', PAGES_ORIGIN], {}), /requires --tailscale-host/);
+  assert.throws(
+    () => parseArgs(['--lan-host', '192.168.1.20', '--pages-origin', PAGES_ORIGIN], {}),
+    /requires --tailscale-host/,
+  );
+  for (const bad of [
+    'http://ckxwzs.github.io',
+    'https://ckxwzs.github.io/',
+    'https://ckxwzs.github.io/repo',
+    'https://ckxwzs.github.io?x=1',
+    'https://ckxwzs.github.io#x',
+    'https://ckxwzs.github.io:8443',
+    'https://evil.example',
+    'https://ckxwzs.github.io.evil.example',
+    'https://*.github.io',
+    'https://other.github.io.evil.example',
+  ]) {
+    assert.throws(
+      () => parseArgs(['--tailscale-host', TAILSCALE_HOST, '--pages-origin', bad], {}),
+      /pages-origin/,
+    );
+  }
+  assert.throws(
+    () => validateLauncherConfig({ mode: 'loopback', pagesOrigin: PAGES_ORIGIN }),
+    /only valid in Tailscale mode/,
+  );
+  assert.throws(
+    () => validateLauncherConfig({ mode: 'lan', lanHost: '192.168.1.20', pagesOrigin: PAGES_ORIGIN }),
+    /only valid in Tailscale mode/,
+  );
   assert.throws(() => parseArgs(['--web-port', '0'], {}), /--web-port/);
   assert.throws(() => validateLauncherConfig({ mode: 'lan', lanHost: '8.8.4.4' }), /private or virtual/);
   assert.throws(() => validateLauncherConfig({ mode: 'loopback', simulateLanOnLoopback: true }), /only valid in LAN mode/);
@@ -585,6 +620,167 @@ test('tailscale mode stays on loopback and accepts only the exact tailnet host a
   const joined = await first.next((message) => message.type === 'joined');
   assert.equal(joined.roomCode.length, 6);
   await first.next((message) => message.type === 'state');
+
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: TAILSCALE_HOST, origin: PAGES_ORIGIN }),
+    403,
+  );
+});
+
+test('pages origin reaches only the exact tailscale host /ws and keeps version checks', async (t) => {
+  const siteDir = makeSite(t);
+  const handle = await startLauncher({
+    mode: 'tailscale',
+    tailscaleHost: TAILSCALE_HOST,
+    pagesOrigin: PAGES_ORIGIN,
+    siteDir,
+    webPort: TEST_PORT,
+    gamePort: 0,
+    noOpen: true,
+  });
+  t.after(() => handle.close());
+  assert.equal(handle.pagesOrigin, PAGES_ORIGIN);
+  assert.deepEqual(handle.crossOriginPolicy, {
+    origin: PAGES_ORIGIN,
+    hosts: [TAILSCALE_HOST, `${TAILSCALE_HOST}:443`],
+  });
+  assert.equal(handle.allowedOrigins.includes(PAGES_ORIGIN), false);
+  assert.equal(handle.runtimeConfig.publicOrigin, `https://${TAILSCALE_HOST}`);
+
+  assert.equal((await httpGet(TEST_PORT, { host: TAILSCALE_HOST })).status, 200);
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: TAILSCALE_HOST, origin: PAGES_ORIGIN }),
+    101,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: `${TAILSCALE_HOST}:443`, origin: PAGES_ORIGIN }),
+    101,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: TAILSCALE_HOST.toUpperCase(), origin: PAGES_ORIGIN }),
+    101,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: TAILSCALE_HOST, origin: `https://${TAILSCALE_HOST}` }),
+    101,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, {
+      host: `127.0.0.1:${TEST_PORT}`,
+      origin: `http://127.0.0.1:${TEST_PORT}`,
+    }),
+    101,
+  );
+
+  for (const origin of [
+    `http://ckxwzs.github.io`,
+    'https://ckxwzs.github.io.evil.example',
+    'https://other.github.io',
+    'https://ckxwzs.github.io/repo',
+    'https://ckxwzs.github.io:8443',
+    'https://evil.example',
+  ]) {
+    assert.equal(
+      await rawUpgradeStatus(TEST_PORT, { host: TAILSCALE_HOST, origin }),
+      403,
+    );
+  }
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: `${TAILSCALE_HOST}.evil.example`, origin: PAGES_ORIGIN }),
+    403,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: `${TAILSCALE_HOST}:444`, origin: PAGES_ORIGIN }),
+    403,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: `127.0.0.1:${TEST_PORT}`, origin: PAGES_ORIGIN }),
+    403,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, { host: 'localhost', origin: PAGES_ORIGIN }),
+    403,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, {
+      host: TAILSCALE_HOST,
+      origin: PAGES_ORIGIN,
+      path: '/ws?x=1',
+    }),
+    404,
+  );
+  assert.equal(
+    await rawUpgradeStatus(TEST_PORT, {
+      host: TAILSCALE_HOST,
+      origin: PAGES_ORIGIN,
+      path: '/other',
+    }),
+    404,
+  );
+
+  const wrongHost = createWsClient(TEST_PORT, {
+    host: `127.0.0.1:${TEST_PORT}`,
+    origin: PAGES_ORIGIN,
+  });
+  t.after(() => wrongHost.close());
+  await assert.rejects(() => wrongHost.opened);
+});
+
+test('pages origin websocket keeps version enforcement and room sync', async (t) => {
+  const siteDir = makeSite(t);
+  const handle = await startLauncher({
+    mode: 'tailscale',
+    tailscaleHost: TAILSCALE_HOST,
+    pagesOrigin: PAGES_ORIGIN,
+    siteDir,
+    webPort: TEST_PORT,
+    gamePort: 0,
+    noOpen: true,
+  });
+  t.after(() => handle.close());
+
+  const legacy = createWsClient(TEST_PORT, { host: TAILSCALE_HOST, origin: PAGES_ORIGIN });
+  t.after(() => legacy.close());
+  await legacy.opened;
+  legacy.send({ type: 'create', config: VALID_CONFIG });
+  assert.deepEqual(await legacy.next((message) => message.type === 'error'), {
+    type: 'error',
+    code: 'VERSION_MISMATCH',
+  });
+
+  const mismatch = createWsClient(TEST_PORT, { host: TAILSCALE_HOST, origin: PAGES_ORIGIN });
+  t.after(() => mismatch.close());
+  await mismatch.opened;
+  mismatch.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-12' });
+  assert.deepEqual(await mismatch.next((message) => message.type === 'error'), {
+    type: 'error',
+    code: 'VERSION_MISMATCH',
+  });
+
+  const first = createWsClient(TEST_PORT, {
+    host: TAILSCALE_HOST,
+    origin: PAGES_ORIGIN,
+  });
+  t.after(() => first.close());
+  await first.opened;
+  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-13' });
+  const joined = await first.next((message) => message.type === 'joined');
+  assert.equal(joined.version, 'preview-13');
+  const state = await first.next((message) => message.type === 'state');
+  assert.equal(state.roomCode, joined.roomCode);
+
+  const second = createWsClient(TEST_PORT, {
+    host: `${TAILSCALE_HOST}:443`,
+    origin: PAGES_ORIGIN,
+  });
+  t.after(() => second.close());
+  await second.opened;
+  second.send({ type: 'join', roomCode: joined.roomCode, clientVersion: 'preview-13' });
+  const joinedSecond = await second.next((message) => message.type === 'joined');
+  assert.equal(joinedSecond.seatIndex, 1);
+  const secondState = await second.next((message) => message.type === 'state');
+  assert.deepEqual(secondState.connected, [0, 1]);
+  assert.equal(secondState.roomCode, state.roomCode);
 });
 
 test('package-root layout cold starts from an isolated candidate directory on loopback', async (t) => {

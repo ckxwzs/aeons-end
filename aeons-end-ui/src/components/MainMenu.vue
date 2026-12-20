@@ -14,7 +14,7 @@ import { GAME_VERSION, IS_STATIC_BUILD } from '../game/static-release'
 import { buildSaveExport, downloadSaveExport, importSaveExport } from '../game/save-transfer'
 
 const isStaticBuild = IS_STATIC_BUILD
-const OnlineRoom = isStaticBuild ? null : defineAsyncComponent(() => import('./OnlineRoom.vue'))
+const OnlineRoom = defineAsyncComponent(() => import('./OnlineRoom.vue'))
 
 const emit = defineEmits<{
   (event: 'start-game'): void
@@ -28,7 +28,6 @@ const {
 const { modalEl, modalStyle, dragging, startDrag } = useModalDrag()
 const savesPanelOpen = ref(false)
 const onlineOpen = ref(false)
-const onlineNoticeDialog = ref<HTMLDialogElement | null>(null)
 const saveImportInput = ref<HTMLInputElement | null>(null)
 const saveTransferMessage = ref('')
 const loadError = ref(false)
@@ -115,20 +114,7 @@ function formatSaveDate(timestamp: number): string {
 }
 
 function openOnlineEntry() {
-  if (!isStaticBuild) {
-    onlineOpen.value = true
-    return
-  }
-  const dialog = onlineNoticeDialog.value
-  if (dialog && !dialog.open) dialog.showModal()
-}
-
-function closeOnlineNotice() {
-  if (onlineNoticeDialog.value?.open) onlineNoticeDialog.value.close()
-}
-
-function onOnlineNoticeBackdrop(event: MouseEvent) {
-  if (event.target === onlineNoticeDialog.value) closeOnlineNotice()
+  onlineOpen.value = true
 }
 
 function exportSaves() {
@@ -359,23 +345,7 @@ async function onSaveImportFile(event: Event) {
         </div>
       </ModalBase>
 
-      <component :is="OnlineRoom" v-if="onlineOpen && OnlineRoom" @close="onlineOpen = false" />
-
-      <dialog
-        v-if="isStaticBuild"
-        ref="onlineNoticeDialog"
-        class="static-online-notice"
-        :aria-label="t('menu.static.onlineNoticeTitle')"
-        data-static-online-notice
-        @cancel.prevent="closeOnlineNotice"
-        @click="onOnlineNoticeBackdrop"
-      >
-        <div class="static-online-notice__inner">
-          <h2>{{ t('menu.static.onlineNoticeTitle') }}</h2>
-          <p>{{ t('menu.static.onlineNoticeBody') }}</p>
-          <button class="btn primary" type="button" @click="closeOnlineNotice">{{ t('menu.static.close') }}</button>
-        </div>
-      </dialog>
+      <component :is="OnlineRoom" v-if="onlineOpen" @close="onlineOpen = false" />
 
       <footer class="main-menu__footer">
         <span>{{ t('menu.localPreview') }}</span>
@@ -386,28 +356,6 @@ async function onSaveImportFile(event: Event) {
 </template>
 
 <style scoped>
-.static-online-notice {
-  width: min(460px, calc(100vw - 24px));
-  padding: 0;
-  border: 1px solid rgba(202, 213, 239, .28);
-  border-radius: 14px;
-  background: linear-gradient(155deg, rgba(28, 33, 49, .98), rgba(15, 18, 27, .99));
-  color: var(--text);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
-}
-
-.static-online-notice::backdrop { background: rgba(4, 6, 11, .72); }
-
-.static-online-notice__inner {
-  display: grid;
-  gap: 14px;
-  padding: 22px;
-}
-
-.static-online-notice__inner h2 { margin: 0; color: #edf0f8; font-size: 20px; }
-.static-online-notice__inner p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.static-online-notice__inner .btn { justify-self: start; }
-
 .main-menu__save-transfer {
   display: grid;
   gap: 8px;

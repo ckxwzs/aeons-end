@@ -73,6 +73,23 @@ function normalizeOrigin(value) {
   return parsed.origin;
 }
 
+function normalizePagesOrigin(value) {
+  if (typeof value !== 'string' || value.length === 0) return null;
+  if (/\s/.test(value) || value.endsWith('/') || value.includes('?') || value.includes('#')) return null;
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch (error) {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  if (parsed.username || parsed.password) return null;
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash) return null;
+  if (parsed.port) return null;
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.github\.io$/.test(parsed.hostname)) return null;
+  return parsed.origin;
+}
+
 function isLoopbackOrigin(origin) {
   if (origin === undefined) return true;
   if (typeof origin !== 'string' || origin.length === 0) return false;
@@ -114,6 +131,42 @@ function isLoopbackRequest(hostHeader, origin) {
   const host = parseHostHeader(hostHeader);
   if (!host || !isLoopbackHost(host.hostname)) return false;
   return isLoopbackOrigin(origin);
+}
+
+function buildCrossOriginPolicy(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new TypeError('crossOriginPolicy must be an object with origin and hosts');
+  }
+  const origin = normalizePagesOrigin(raw.origin);
+  if (!origin) throw new TypeError(`invalid cross-origin origin: ${String(raw.origin)}`);
+  if (!Array.isArray(raw.hosts) || raw.hosts.length === 0) {
+    throw new TypeError('cross-origin hosts must be a non-empty array');
+  }
+  const hosts = new Set();
+  for (const host of raw.hosts) {
+    const parsed = parseHostHeader(host);
+    if (!parsed) throw new TypeError(`invalid cross-origin host: ${String(host)}`);
+    hosts.add(parsed.authority);
+  }
+  return { origin, hosts };
+}
+
+function isCrossOriginAllowed(hostHeader, origin, policy) {
+  if (!policy) return false;
+  const host = parseHostHeader(hostHeader);
+  if (!host || !policy.hosts.has(host.authority)) return false;
+  if (typeof origin !== 'string' || origin.length === 0 || origin !== origin.trim()) return false;
+  if (origin.endsWith('/') || origin.includes('?') || origin.includes('#')) return false;
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch (error) {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password) return false;
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash) return false;
+  return parsed.origin === policy.origin;
 }
 
 function isHostAllowed(hostHeader, allowlist) {
@@ -210,9 +263,12 @@ module.exports = {
   isLoopbackHost,
   parseHostHeader,
   normalizeOrigin,
+  normalizePagesOrigin,
   isLoopbackOrigin,
   buildOriginAllowlist,
   buildHostAllowlist,
+  buildCrossOriginPolicy,
+  isCrossOriginAllowed,
   isLoopbackRequest,
   isHostAllowed,
   isOriginAllowed,

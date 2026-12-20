@@ -125,7 +125,10 @@ test('invite link copies only the room code, auto-fills the join code, and shows
     expect(roomCode).toMatch(/^[A-Z2-9]{6}$/)
     await expect(creator.locator('[data-online-status]')).toHaveAttribute('data-online-status', 'connected')
 
-    const credentialRaw = await creator.evaluate(() => sessionStorage.getItem('aeons-end-online-seat'))
+    const credentialRaw = await creator.evaluate(() => {
+      const key = Object.keys(sessionStorage).find(entry => entry.startsWith('aeons-end-online-seat:v2:'))
+      return key ? sessionStorage.getItem(key) : null
+    })
     const token = (JSON.parse(credentialRaw ?? '{}') as { token?: string }).token ?? ''
     expect(token.length).toBeGreaterThanOrEqual(40)
 

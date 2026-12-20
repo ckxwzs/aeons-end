@@ -7,6 +7,8 @@ const {
   isLoopbackHost,
   buildOriginAllowlist,
   buildHostAllowlist,
+  buildCrossOriginPolicy,
+  isCrossOriginAllowed,
   isHostAllowed,
   isLoopbackRequest,
   isOriginAllowed,
@@ -69,6 +71,7 @@ async function startServer(options = {}) {
     project,
     allowedOrigins,
     allowedHosts,
+    crossOriginPolicy: rawCrossOriginPolicy,
     version = DEFAULT_VERSION,
     heartbeatIntervalMs = DEFAULT_HEARTBEAT_INTERVAL_MS,
   } = options;
@@ -87,6 +90,9 @@ async function startServer(options = {}) {
   }
   const originAllowlist = buildOriginAllowlist(allowedOrigins);
   const hostAllowlist = buildHostAllowlist(allowedHosts);
+  const crossOriginPolicy = rawCrossOriginPolicy === undefined
+    ? undefined
+    : buildCrossOriginPolicy(rawCrossOriginPolicy);
 
   const store = new RoomStore({ apply, project });
   const bindings = new Map();
@@ -398,18 +404,21 @@ async function startServer(options = {}) {
       socket.destroy();
       return;
     }
-    if (!isHostAllowed(request.headers.host, hostAllowlist)) {
-      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
-      socket.destroy();
-      return;
-    }
-    if (!isOriginAllowed(request.headers.origin, originAllowlist)) {
+    const hostAllowed = isHostAllowed(request.headers.host, hostAllowlist);
+    const crossOriginAllowed = isCrossOriginAllowed(
+      request.headers.host,
+      request.headers.origin,
+      crossOriginPolicy,
+    );
+    const originAllowed = crossOriginAllowed || isOriginAllowed(request.headers.origin, originAllowlist);
+    if (!hostAllowed || !originAllowed) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       socket.destroy();
       return;
     }
     if (
-      (hostAllowlist !== undefined || originAllowlist !== undefined)
+      !crossOriginAllowed
+      && (hostAllowlist !== undefined || originAllowlist !== undefined)
       && !isSameOriginHeader(request.headers.host, request.headers.origin)
     ) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');

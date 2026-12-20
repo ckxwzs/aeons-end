@@ -629,6 +629,91 @@ test('non-loopback proxy requires clientVersion and rejects before creating a ro
   assert.equal(engine.calls.createMatch.length, 1);
 });
 
+test('explicit cross-origin policy allows only the exact HTTPS pages origin and host pair', async (t) => {
+  const engine = makeEngine();
+  const tailscaleHost = 'demo.tail1234.ts.net';
+  const pagesOrigin = 'https://ckxwzs.github.io';
+  const handle = await startServer({
+    port: 0,
+    createMatch: engine.createMatch,
+    apply: engine.apply,
+    project: engine.project,
+    version: 'preview-13',
+    allowedOrigins: [`https://${tailscaleHost}`],
+    allowedHosts: [tailscaleHost, `${tailscaleHost}:443`],
+    crossOriginPolicy: {
+      origin: pagesOrigin,
+      hosts: [tailscaleHost, `${tailscaleHost}:443`],
+    },
+  });
+  t.after(() => handle.close());
+
+  assert.equal(await rawUpgradeStatus(handle.port, pagesOrigin, { host: tailscaleHost }), 101);
+  assert.equal(
+    await rawUpgradeStatus(handle.port, pagesOrigin, { host: `${tailscaleHost}:443`, path: '/ws' }),
+    101,
+  );
+  assert.equal(await rawUpgradeStatus(handle.port, `https://${tailscaleHost}`, { host: tailscaleHost }), 101);
+  assert.equal(await rawUpgradeStatus(handle.port, pagesOrigin, { host: tailscaleHost, path: '/other' }), 404);
+
+  for (const origin of [
+    'http://ckxwzs.github.io',
+    'https://ckxwzs.github.io.evil.example',
+    'https://other.github.io',
+    'https://ckxwzs.github.io/path',
+    'https://ckxwzs.github.io:8443',
+    null,
+  ]) {
+    assert.equal(await rawUpgradeStatus(handle.port, origin, { host: tailscaleHost }), 403);
+  }
+  assert.equal(
+    await rawUpgradeStatus(handle.port, pagesOrigin, { host: `${tailscaleHost}.evil.example` }),
+    403,
+  );
+  assert.equal(
+    await rawUpgradeStatus(handle.port, pagesOrigin, { host: `127.0.0.1:${handle.port}` }),
+    403,
+  );
+
+  const missing = await connect(handle.url, { origin: pagesOrigin, headers: { host: tailscaleHost } });
+  t.after(() => missing.close());
+  missing.send({ type: 'create', config: validConfig(2) });
+  assert.deepEqual(await missing.next((message) => message.type === 'error'), {
+    type: 'error',
+    code: 'VERSION_MISMATCH',
+  });
+  assert.equal(engine.calls.createMatch.length, 0);
+
+  const matching = await connect(handle.url, { origin: pagesOrigin, headers: { host: tailscaleHost } });
+  t.after(() => matching.close());
+  matching.send({ type: 'create', config: validConfig(2), clientVersion: 'preview-13' });
+  const joined = await matching.next((message) => message.type === 'joined');
+  assert.equal(joined.version, 'preview-13');
+  await matching.next((message) => message.type === 'state');
+  assert.equal(engine.calls.createMatch.length, 1);
+
+  await assert.rejects(
+    () => startServer({
+      port: 0,
+      createMatch: engine.createMatch,
+      apply: engine.apply,
+      project: engine.project,
+      crossOriginPolicy: { origin: 'http://ckxwzs.github.io', hosts: [tailscaleHost] },
+    }),
+    TypeError,
+  );
+  await assert.rejects(
+    () => startServer({
+      port: 0,
+      createMatch: engine.createMatch,
+      apply: engine.apply,
+      project: engine.project,
+      crossOriginPolicy: { origin: pagesOrigin, hosts: ['*'] },
+    }),
+    TypeError,
+  );
+});
+
 test('application ping receives pong', async (t) => {
   const { handle } = await startFakeServer(t);
   const client = await connect(handle.url);

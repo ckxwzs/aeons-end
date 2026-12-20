@@ -74,12 +74,14 @@ const STATIC_VERCEL_HEADERS = {
 
 function staticReleasePlugin(gameVersion: string, pagesBuild: boolean): Plugin {
   const emptyComponent = fileURLToPath(new URL('./src/components/StaticEmpty.vue', import.meta.url))
+  const staticLoopback = fileURLToPath(new URL('./src/game/online-loopback.static.ts', import.meta.url))
   return {
     name: 'static-release',
     enforce: 'pre',
     resolveId(source) {
       const cleanSource = source.split('?')[0]!
-      if (/(^|\/)(DebugPanel|OnlineRoom|UiGallery)\.vue$/.test(cleanSource)) return emptyComponent
+      if (/(^|\/)(DebugPanel|UiGallery)\.vue$/.test(cleanSource)) return emptyComponent
+      if (/(^|\/)online-loopback(\.ts)?$/.test(cleanSource)) return staticLoopback
       return null
     },
     transform(code, id) {
