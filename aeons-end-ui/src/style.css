@@ -1,0 +1,34 @@
+@import './styles/tokens.css';
+@import './styles/interaction-highlights.css';
+@import './styles/base.css';
+@import './styles/game-backgrounds.css';
+@import './styles/main-menu.css';
+@import './styles/nemesis-area.css';
+@import './styles/market.css';
+@import './styles/player-board.css';
+@import './styles/player-zones.css';
+@import './styles/card-surfaces.css';
+@import './styles/card-attachments.css';
+@import './styles/controls.css';
+@import './styles/game-theme-switcher.css';
+@import './styles/ui-preferences.css';
+@import './styles/tutorial.css';
+@import './styles/log.css';
+@import './styles/overlay.css';
+@import './styles/decisions.css';
+@import './styles/setup.css';
+@import './styles/board-pile-interactions.css';
+@import './styles/pile-viewer.css';
+@import './styles/help-modal.css';
+@import './styles/debug-panel.css';
+@import './styles/damage-feedback.css';
+@import './styles/card-flight.css';
+@import './styles/ui-gold-theme.css';
+@import './styles/mobile-entry.css';
+@import './styles/mobile-board.css';
+
+/* Tab is a game shortcut, not board navigation. Hide browser focus rings on
+   gameplay objects even when keyboard input follows a pointer click. */
+.app :focus-visible:not(input):not(textarea):not(select):not([contenteditable="true"]) {
+  outline: none !important;
+}

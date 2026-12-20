@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "boardId": "wayward-one-normal",
+  "boardName": "Wayward One · Position Chart",
+  "imageFile": "Wayward One Position Chart.jpg",
+  "imageSize": {
+    "width": 1844,
+    "height": 1368
+  },
+  "regions": [
+    {
+      "id": "p1",
+      "label": "Position I",
+      "x": 4.23,
+      "y": 23.25,
+      "width": 14.64,
+      "height": 22.08
+    },
+    {
+      "id": "p2",
+      "label": "Position II",
+      "x": 28.2,
+      "y": 23.03,
+      "width": 16.7,
+      "height": 22.3
+    },
+    {
+      "id": "p3",
+      "label": "Position III",
+      "x": 52.77,
+      "y": 23.03,
+      "width": 16.65,
+      "height": 22.3
+    },
+    {
+      "id": "p4",
+      "label": "Position IV",
+      "x": 77.71,
+      "y": 22.95,
+      "width": 16.21,
+      "height": 22.37
+    }
+  ],
+  "anchors": [
+    {
+      "id": "p1-token",
+      "label": "Wayward One token",
+      "regionId": "p1",
+      "x": 5.8,
+      "y": 26.54,
+      "tokenSize": {
+        "width": 11.5,
+        "height": 15.5
+      }
+    },
+    {
+      "id": "p2-token",
+      "label": "Wayward One token",
+      "regionId": "p2",
+      "x": 30.8,
+      "y": 26.43,
+      "tokenSize": {
+        "width": 11.5,
+        "height": 15.5
+      }
+    },
+    {
+      "id": "p3-token",
+      "label": "Wayward One token",
+      "regionId": "p3",
+      "x": 55.34,
+      "y": 26.43,
+      "tokenSize": {
+        "width": 11.5,
+        "height": 15.5
+      }
+    },
+    {
+      "id": "p4-token",
+      "label": "Wayward One token",
+      "regionId": "p4",
+      "x": 80.07,
+      "y": 26.39,
+      "tokenSize": {
+        "width": 11.5,
+        "height": 15.5
+      }
+    }
+  ]
+}

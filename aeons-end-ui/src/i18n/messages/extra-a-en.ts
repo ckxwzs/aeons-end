@@ -1,0 +1,27 @@
+import type { Message, MessageParams as P } from './en'
+
+export const extraAEn = {
+  'log.extraA.resolveCardInHand': (p: P) => `${p.player} resolves ${p.targetCardId}`,
+  'log.extraA.noPlayerCorruption': 'No player can gain a Corruption',
+  'log.extraA.cardWaitsBesideTurnOrderDeck': (p: P) => `${p.targetCardId} waits beside the turn order deck`,
+  'log.extraA.stingerGainsNemesisToken': (p: P) => `${p.targetCardId} gains a Nemesis token (${p.count}/2)`,
+  'log.extraA.noBreachDestroyStingerKeepsTokens': (p: P) => `No Breach can be destroyed; ${p.targetCardId} keeps its two Nemesis tokens`,
+  'log.extraA.selectedPlayerNoDestroyableBreach': 'The selected player has no Breach that can be destroyed',
+  'log.extraA.noHandCardToPlaceOnOwnDeck': (p: P) => `${p.player} has no card in hand to place on their deck`,
+  'log.extraA.playerHasNoAlly': (p: P) => `${p.player} has no ally`,
+  'log.extraA.playerNoHandCardToPlace': (p: P) => `${p.player} has no card in hand to place`,
+  'log.extraA.nemesisDeckNothingToDiscard': 'The Nemesis deck has no cards to discard',
+  'log.extraA.gainsNoLife': (p: P) => `${p.player} gains no life`,
+  'log.extraA.noNonCorruptionToDiscard': 'No non-Corruption cards are available to discard',
+  'log.extraA.noNemesisTurnOrderCardInDiscard': 'No Nemesis turn order card is in the discard pile',
+  'log.extraA.nemesisTurnOrderCardPlacedOnDeck': 'Placed a Nemesis turn order card on top of the deck',
+  'log.extraA.noCardCostingTwoAetherToDiscard': 'No card costing 2 Aether or more is available to discard',
+  'log.extraA.noMinionsInNemesisDiscard': 'No Minions are in the Nemesis discard pile',
+  'log.extraA.shufflesHandIntoDeck': (p: P) => `${p.player} shuffles their hand into their deck`,
+  'log.extraA.noAttackWithEffectInNemesisDiscard': 'No Attack with an effect is in the Nemesis discard pile',
+  'log.extraA.resolvingAttackTwice': (p: P) => `Resolving ${p.targetCardId} twice`,
+  'log.extraA.playerNoCardToReveal': (p: P) => `${p.player} has no card to reveal`,
+  'log.extraA.abilityNotImplemented': 'This ability is not implemented yet',
+  'log.extraA.mageFormChanges': (p: P) => `${p.player}'s Form changes to ${p.side === 'giver' ? 'Giver' : 'Taker'}`,
+  'log.extraA.mageFormMissingGainContext': 'The Mage Form supply effect is missing its gain context',
+} as const satisfies Record<string, Message>

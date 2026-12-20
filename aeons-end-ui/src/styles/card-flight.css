@@ -1,0 +1,90 @@
+.card-flight-clone {
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  pointer-events: none !important;
+  transform-origin: top left;
+  transition: none !important;
+  animation: none !important;
+  will-change: transform;
+  z-index: var(--z-card-flight);
+}
+
+.card-flight-clone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--card-radius) - var(--pixel-border-width));
+}
+
+.card-flight-flip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--card-radius) - var(--pixel-border-width));
+  transform-origin: center;
+  will-change: transform;
+}
+
+.card-flight-flip-face img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: calc(var(--card-radius) - var(--pixel-border-width));
+}
+
+.card-flight-flip-front { opacity: 1; }
+.card-flight-flip-back { opacity: 0; }
+.card-flight-reveal-front { opacity: 0; }
+.card-flight-reveal-back { opacity: 1; }
+
+.card-motion-shield {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-card-flight-shield);
+  background: transparent;
+  cursor: default;
+}
+
+.turn-transition-shield {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-card-flight-shield);
+  background: transparent;
+  pointer-events: auto;
+}
+
+.nemesis-draw-flight-scene {
+  box-sizing: border-box;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: top left;
+  will-change: transform;
+  z-index: var(--z-card-flight);
+}
+
+.nemesis-draw-flight-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--panel-inset);
+  will-change: transform;
+  transform-origin: center;
+}
+
+.nemesis-draw-flight-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nemesis-draw-flight-front { opacity: 0; }
+
+/* Keep the Nemesis reveal backdrop visible so its opacity can animate with the flight. */
+.app.card-motion-batch-active .decision-overlay:not(.nemesis-draw-reveal-screen) { visibility: hidden; }

@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 2,
+  "boardId": "carapace-queen-normal",
+  "boardName": "Carapace Queen · Husk Track",
+  "imageFile": "Carapace Queen Husk Track.jpg",
+  "imageSize": {
+    "width": 1372,
+    "height": 1836
+  },
+  "regions": [
+    {
+      "id": "h1",
+      "label": "Husk space 1",
+      "x": 26.02,
+      "y": 24.24,
+      "width": 17.27,
+      "height": 12.91
+    },
+    {
+      "id": "h2",
+      "label": "Husk space 2",
+      "x": 44.24,
+      "y": 24.24,
+      "width": 17.27,
+      "height": 12.91
+    },
+    {
+      "id": "h3",
+      "label": "Husk space 3",
+      "x": 62.46,
+      "y": 24.24,
+      "width": 17.35,
+      "height": 12.91
+    },
+    {
+      "id": "h4",
+      "label": "Husk space 4",
+      "x": 25.95,
+      "y": 39.32,
+      "width": 17.27,
+      "height": 12.85
+    },
+    {
+      "id": "h5",
+      "label": "Husk space 5",
+      "x": 44.17,
+      "y": 39.32,
+      "width": 17.27,
+      "height": 12.85
+    },
+    {
+      "id": "h6",
+      "label": "Husk space 6",
+      "x": 62.39,
+      "y": 39.32,
+      "width": 17.27,
+      "height": 12.85
+    },
+    {
+      "id": "h7",
+      "label": "Husk space 7",
+      "x": 25.8,
+      "y": 54.19,
+      "width": 17.35,
+      "height": 12.91
+    },
+    {
+      "id": "h8",
+      "label": "Husk space 8",
+      "x": 44.1,
+      "y": 54.19,
+      "width": 17.27,
+      "height": 12.91
+    },
+    {
+      "id": "h9",
+      "label": "Husk space 9",
+      "x": 62.32,
+      "y": 54.19,
+      "width": 17.27,
+      "height": 12.91
+    },
+    {
+      "id": "h10",
+      "label": "Husk space 10",
+      "x": 80.47,
+      "y": 54.19,
+      "width": 17.35,
+      "height": 12.91
+    },
+    {
+      "id": "h11",
+      "label": "Husk space 11",
+      "x": 25.8,
+      "y": 69.01,
+      "width": 17.27,
+      "height": 12.91
+    },
+    {
+      "id": "h12",
+      "label": "Husk space 12",
+      "x": 44.02,
+      "y": 69.01,
+      "width": 17.27,
+      "height": 12.91
+    },
+    {
+      "id": "h13",
+      "label": "Husk space 13",
+      "x": 25.73,
+      "y": 83.77,
+      "width": 17.35,
+      "height": 12.85
+    },
+    {
+      "id": "h14",
+      "label": "Husk space 14",
+      "x": 43.95,
+      "y": 83.77,
+      "width": 17.35,
+      "height": 12.85
+    },
+    {
+      "id": "h15",
+      "label": "Husk space 15",
+      "x": 62.17,
+      "y": 83.77,
+      "width": 17.35,
+      "height": 12.85
+    }
+  ],
+  "anchors": [
+    {
+      "id": "h1-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h1",
+      "x": 27.81,
+      "y": 25.57,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h2-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h2",
+      "x": 46.03,
+      "y": 25.57,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h3-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h3",
+      "x": 64.29,
+      "y": 25.57,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h4-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h4",
+      "x": 27.73,
+      "y": 40.63,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h5-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h5",
+      "x": 45.95,
+      "y": 40.63,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h6-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h6",
+      "x": 64.18,
+      "y": 40.63,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h7-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h7",
+      "x": 27.62,
+      "y": 55.53,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h8-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h8",
+      "x": 45.88,
+      "y": 55.53,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h9-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h9",
+      "x": 64.1,
+      "y": 55.53,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h10-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h10",
+      "x": 82.29,
+      "y": 55.53,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h11-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h11",
+      "x": 27.59,
+      "y": 70.34,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h12-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h12",
+      "x": 45.81,
+      "y": 70.34,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h13-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h13",
+      "x": 27.55,
+      "y": 85.08,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h14-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h14",
+      "x": 45.77,
+      "y": 85.08,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    },
+    {
+      "id": "h15-token",
+      "label": "Carapace Queen husk token",
+      "regionId": "h15",
+      "x": 63.99,
+      "y": 85.08,
+      "tokenSize": {
+        "width": 13.7,
+        "height": 10.24
+      }
+    }
+  ]
+}

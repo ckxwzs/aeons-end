@@ -1,0 +1,128 @@
+/* Compact desktop layout for 1366×768-class browser viewports.
+   Scoped to 1281–1439px wide and at most 820px tall so 1440×900, 1920×1080
+   and 1024×768 keep their existing layouts. */
+@media (min-width: 1281px) and (max-width: 1439px) and (max-height: 820px) {
+  .app:has(.player-area) {
+    --control-height: 40px;
+    --zone-gap: 6px;
+    --breach-size: 120px;
+    --breach-action-space: 44px;
+    --played-row-height: 104px;
+    --hand-row-height: 179px;
+    /* The compact player area is 506px plus the 2px top-section border; match
+       the Trinket deck to the Supply column width the top container query sees. */
+    --market-width: max(160px, calc((var(--viewport-height) - 508px) * .714286 - 3px));
+    --market-card-width: calc((var(--market-width) - 32px) / 3);
+  }
+
+  .app:has(.player-area) .player-area {
+    grid-template-rows: auto auto var(--hand-row-height) auto;
+    gap: 3px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  /* The empty spacer row only costs vertical space at this height. */
+  .app:has(.player-area) .player-area > .char-row {
+    display: none;
+  }
+
+  .app:has(.player-area) .breaches {
+    gap: 10px;
+  }
+
+  .app:has(.player-area) .breach {
+    gap: 4px;
+  }
+
+  .app:has(.player-area) .breach .btns .btn.small {
+    min-width: 64px;
+    min-height: var(--control-height);
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+
+  .app:has(.player-area) .played-zone {
+    padding: 17px 7px 2px;
+  }
+
+  .app:has(.player-area) .played-zone-headings {
+    top: 2px;
+    grid-template-rows: 16px;
+    height: 16px;
+  }
+
+  .app:has(.player-area) .played-zone-heading {
+    height: 16px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .app:has(.player-area) .zone-card-scroll,
+  .app:has(.player-area) .played-card-scroll {
+    padding-top: 1px;
+  }
+
+  .app:has(.player-area) .hand {
+    padding: 1px 2px 0 var(--hand-offset, 0px);
+    scrollbar-gutter: auto;
+  }
+
+  .app:has(.player-area) .player-empty-pile-label {
+    font-size: 12px;
+  }
+
+  .app:has(.player-area) .nemesis-play-order {
+    font-size: 11px;
+  }
+
+  .app:has(.player-area) .controls {
+    gap: 6px;
+    padding-top: 3px;
+    padding-bottom: 1px;
+  }
+
+  .app:has(.player-area) .controls-left {
+    gap: 8px;
+  }
+
+  .app:has(.player-area) .char-select {
+    gap: 4px;
+  }
+
+  .app:has(.player-area) .char-btn {
+    min-height: var(--control-height);
+    column-gap: 4px;
+    padding: 2px 4px;
+    line-height: 1.15;
+  }
+
+  .app:has(.player-area) .controls-status .phase {
+    white-space: nowrap;
+  }
+
+  .app:has(.player-area) .controls-main {
+    --control-main-offset-x: 0px;
+    min-height: var(--control-height);
+    gap: 6px;
+  }
+
+  .app:has(.player-area) .controls .btn {
+    height: var(--control-height);
+  }
+
+  .app:has(.player-area) .controls .btn.small {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+
+  .app:has(.player-area) .utility-icon-button {
+    width: var(--control-height);
+    min-width: var(--control-height);
+    height: var(--control-height);
+  }
+
+  .app:has(.player-area) .controls-utility {
+    gap: 4px;
+  }
+}

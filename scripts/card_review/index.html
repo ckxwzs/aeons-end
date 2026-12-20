@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>卡牌中文本地校对工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1a2e'/%3E%3Cpath d='M32 8 54 32 32 56 10 32Z' fill='%23f2b84b'/%3E%3Cpath d='M32 18 44 32 32 46 20 32Z' fill='%230b1a2e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="7" y="5" width="14" height="19" rx="2.2" stroke="currentColor" stroke-width="1.6" opacity=".55"/>
+              <rect x="11" y="8" width="14" height="19" rx="2.2" fill="#0b1a2e" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M18 12.5 21.8 17 18 21.5 14.2 17Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>卡牌中文本地校对工作台</h1>
+            <p class="subtitle">Aeon's End · 译名与中文卡面逐张校对 <span class="dot">·</span> 本地草稿</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="local-pill" title="所有修改只保存在本机校对服务的数据目录">
+            <span class="pulse-dot" aria-hidden="true"></span>本机工作台
+          </span>
+          <button type="button" id="help-btn" class="btn btn-ghost">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.5"/><path d="M7.9 7.7a2.15 2.15 0 1 1 3.2 1.9c-.7.4-1.1.9-1.1 1.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14" r=".95" fill="currentColor"/></svg>
+            操作说明
+          </button>
+          <button type="button" id="export-btn" class="btn btn-gold">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v9m0 0 3.4-3.4M10 12 6.6 8.6M4 13.8v1.7c0 .8.6 1.5 1.5 1.5h9c.8 0 1.5-.7 1.5-1.5v-1.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="export-label">导出 ZIP</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <section class="overview" aria-label="校对概览">
+        <div class="overview-stats">
+          <div class="stat stat-primary">
+            <span class="stat-label">需校对</span>
+            <strong id="stat-todo">…</strong>
+            <small>缺中文图或中文译名</small>
+          </div>
+          <div class="stat stat-gold">
+            <span class="stat-label">已确认</span>
+            <strong id="stat-done">…</strong>
+            <small id="stat-done-sub">逐张确认后计入</small>
+          </div>
+          <div class="stat">
+            <span class="stat-label">译名齐备</span>
+            <strong id="stat-names">…</strong>
+            <small>已有译名或已填草稿</small>
+          </div>
+          <div class="stat">
+            <span class="stat-label">卡图齐备</span>
+            <strong id="stat-images">…</strong>
+            <small>可用中文图（非线索）</small>
+          </div>
+          <div class="stat stat-quiet">
+            <span class="stat-label">全部卡牌</span>
+            <strong id="stat-all">…</strong>
+            <small>目录总数</small>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span>确认进度</span>
+            <span id="progress-label" class="progress-label">0 / 0</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="确认进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+            <div id="progress-bar" class="progress-fill"></div>
+          </div>
+          <p class="progress-note">只有逐张点击「确认本张」的草稿才会被真实回填命令采用；修改译名或卡图会自动撤回确认。导出 ZIP 打包全部草稿。</p>
+        </div>
+      </section>
+
+      <section class="toolbar" aria-label="筛选与搜索">
+        <div class="filter-field">
+          <label for="f-missing">缺项</label>
+          <div class="select-wrap"><select id="f-missing" aria-label="按缺项筛选"></select></div>
+        </div>
+        <div class="filter-field">
+          <label for="f-status">状态</label>
+          <div class="select-wrap"><select id="f-status" aria-label="按状态筛选"></select></div>
+        </div>
+        <div class="filter-field">
+          <label for="f-type">类型</label>
+          <div class="select-wrap"><select id="f-type" aria-label="按卡牌类型筛选"></select></div>
+        </div>
+        <div class="filter-field">
+          <label for="f-set">扩展</label>
+          <div class="select-wrap"><select id="f-set" aria-label="按扩展筛选"></select></div>
+        </div>
+        <div class="filter-field search-field">
+          <label for="f-search">搜索</label>
+          <div class="search-wrap">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.3" stroke="currentColor" stroke-width="1.6"/><path d="m12.9 12.9 3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <input id="f-search" type="search" placeholder="ID / 英文名 / 中文名 / 归属 / 线索备注" autocomplete="off" spellcheck="false" aria-label="搜索卡牌">
+          </div>
+        </div>
+        <button type="button" id="f-reset" class="btn btn-ghost btn-sm reset-btn" title="恢复默认筛选：缺中文图或译名">重置筛选</button>
+      </section>
+
+      <div id="banner-root" class="banner-root" aria-live="polite"></div>
+
+      <div id="list-summary" class="list-summary" aria-live="polite"></div>
+
+      <main id="list" class="card-list" aria-live="polite" aria-busy="true">
+        <div class="loading-panel">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>正在读取卡牌目录与草稿…</p>
+        </div>
+      </main>
+
+      <nav id="pager" class="pager" aria-label="结果分页"></nav>
+
+      <footer class="page-foot">
+        <div class="foot-grid">
+          <div>
+            <h3>工作台说明</h3>
+            <p>默认只列出缺中文卡图或缺中文译名的卡牌；缺失项保持空白，不会用英文名冒充中文译名。修改自动保存为草稿，可单独确认译名或正式卡图。重开工作台时，未确认的图片请重新核实用途。</p>
+          </div>
+          <div>
+            <h3>关于回填</h3>
+            <p>本页只保存校对草稿与导出 ZIP。<strong>真实回填由独立命令处理</strong>（仅采用已确认草稿）；备注仅作线索记录，不参与回填。</p>
+          </div>
+          <div>
+            <h3>小提示</h3>
+            <p>点击图片放大对照；点击卡牌后按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 粘贴截图（默认仅作线索）；<kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> 翻页。</p>
+          </div>
+        </div>
+        <p class="foot-meta">本地校对工作台 · 非游戏界面 · 草稿保存在本机 <code>card-review</code> 数据目录</p>
+      </footer>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox" hidden></div>
+  <div id="modal-root" class="modal-layer" hidden></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <noscript><div class="noscript">此校对工作台需要启用 JavaScript。</div></noscript>
+  <script src="/app.js" defer></script>
+</body>
+</html>

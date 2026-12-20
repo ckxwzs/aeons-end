@@ -1,0 +1,27 @@
+export const tutorialEn = {
+  'tutorial.previous': 'Back',
+  'tutorial.next': 'Next',
+  'tutorial.skip': 'Skip tutorial',
+  'tutorial.welcome.title': 'Welcome to Aeon’s End',
+  'tutorial.welcome.text': 'This guided battle introduces the core turn actions. You can skip it at any time; tutorial progress is not added to your saved games.',
+  'tutorial.turn.title': 'Turns and phases',
+  'tutorial.turn.text': 'Player and Nemesis turns use a shared random order. During a Mage turn, cast prepped spells first, then perform Main Phase actions.',
+  'tutorial.gems.title': 'Play Gems for Aether',
+  'tutorial.gems.text': 'Play a Gem from your hand. It produces Aether for this turn. Unspent Aether disappears when the turn ends.',
+  'tutorial.market.title': 'Gain a supply card',
+  'tutorial.market.text': 'Buy a highlighted supply card you can afford. It normally goes to the top of your discard pile and strengthens later turns.',
+  'tutorial.charge.title': 'Charge your ability',
+  'tutorial.charge.text': 'Spend Aether to gain a Charge. When the ability is fully charged, you can activate your Mage’s unique ability.',
+  'tutorial.breach.title': 'Focus or open a Breach',
+  'tutorial.breach.text': 'Focus a Breach to reduce its opening cost, or open it permanently. Spells can be prepped to an open Breach or one focused this turn.',
+  'tutorial.spell.title': 'Prep a spell',
+  'tutorial.spell.text': 'Choose a Spell in your hand and prep it to an eligible Breach. It becomes available to Cast on your next Mage turn.',
+  'tutorial.end.title': 'End the Main Phase',
+  'tutorial.end.text': 'When you have finished your actions, end the turn. Played Gems and Relics are discarded in your chosen order, then you draw back to five cards.',
+  'tutorial.nemesis.title': 'Nemesis turns',
+  'tutorial.nemesis.text': 'The Nemesis draws and resolves cards automatically. Any required player choices will appear as decisions; the tutorial resumes afterward.',
+  'tutorial.complete.title': 'You know the basics',
+  'tutorial.complete.text': 'You have seen the complete turn loop. Continue this battle freely, or return to the main menu and start a new game.',
+} as const
+
+export type TutorialMessageKey = keyof typeof tutorialEn

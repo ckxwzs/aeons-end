@@ -1,0 +1,55 @@
+# Dependencies
+**/node_modules/
+
+# Build output and TypeScript caches
+**/dist/
+**/.stage7-dist/
+**/.vite/
+**/*.tsbuildinfo
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+
+# Local game saves
+/aeons-end-engine/save.json
+/.aeons-end-update/
+/aeons-end-desktop/.dev-profile/
+/aeons-end-desktop/out/
+
+# Logs and debug output
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Test coverage
+**/coverage/
+
+# Editor and OS files
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary Office files
+~$*.pptx
+~$*.docx
+~$*.xlsx
+
+# Local assets, release artifacts and browser test output
+/image-database/.backup/
+/image-database/.card-review-zh.json
+/aeons-end-ui/dist-pages/
+/aeons-end-ui/dist-static/
+/local-demo-site/
+/local-update-manifest.tsv
+**/test-results/
+**/playwright-report/
+**/__pycache__/

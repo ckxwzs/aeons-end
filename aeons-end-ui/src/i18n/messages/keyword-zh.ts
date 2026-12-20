@@ -1,0 +1,33 @@
+import type { Message } from './en'
+import type { KeywordMessageKey } from './keyword-en'
+
+export const keywordZh: Record<KeywordMessageKey, Message> = {
+  'rules.term.pulse_token': '脉冲标记',
+  'rules.meaning.pulse_token': '可跨回合保留，最多 5 个。支付时必须付足所需数量。',
+  'rules.term.recall': '召回',
+  'rules.meaning.recall': '自己的主要阶段可从弃牌堆发动，每张实体牌每回合限一次。',
+  'rules.term.develop': '开发',
+  'rules.meaning.develop': '支付开发费用，将供牌堆中的牌移入开发区。再次支付开发费用即可获得它。',
+  'rules.term.swap': '交换',
+  'rules.meaning.swap': '把原牌放入交换区。若有对应的替换牌，将替换牌置于弃牌堆顶。',
+  'rules.term.trinket': '饰物',
+  'rules.meaning.trinket': '从公共饰物牌库获得。打出并结算后，放回饰物牌库底。',
+  'rules.term.attach': '附着',
+  'rules.meaning.attach': '将遗物附着到裂隙。从该裂隙施放法术时，触发附着效果。',
+  'rules.term.unlimited_conjure': '无限召唤',
+  'rules.meaning.unlimited_conjure': '向该裂隙召唤法术时，不受通常的准备数量限制。',
+  'rules.term.focus': '调整',
+  'rules.meaning.focus': '推进未开启裂隙的开启进度。本回合可在这里准备法术。',
+  'rules.term.charge': '充能',
+  'rules.meaning.charge': '花费 2 点以太获得 1 点充能。充满后，在技能指定的时机发动。',
+  'rules.term.prep': '准备',
+  'rules.meaning.prep': '主要阶段将法术放到符合条件的裂隙上，留待之后施放。',
+  'rules.term.cast': '施放',
+  'rules.meaning.cast': '结算法术效果后通常将其弃掉。结束施法阶段前须施放标为必选的法术。',
+  'rules.term.conjure': '召唤',
+  'rules.meaning.conjure': '查看牌库顶牌，可背面朝上准备为费用 2、造成 2 点伤害的法术，也可留在牌库顶。',
+  'rules.term.power': '天罚力量牌',
+  'rules.meaning.power': '从入场后的天罚主要阶段开始，每次移除 1 个力量标记。标记耗尽时结算力量效果。',
+  'rules.term.persistent': '持续效果',
+  'rules.meaning.persistent': '仆从在场时，在天罚主要阶段结算其持续效果。',
+}

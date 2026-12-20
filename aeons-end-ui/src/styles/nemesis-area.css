@@ -1,0 +1,395 @@
+/* ===== Nemesis area ===== */
+.top-section {
+  /* Market sizing follows the actual height available to its three card rows,
+     so its columns stay snug when browser chrome reduces the viewport. */
+  container-type: size;
+  --market-width: calc(71.4286cqh - 3px);
+  display: flex;
+  /* Let the top board consume exactly the space left after the player area.
+     The previous fixed viewport formula could leave a few pixels of overflow
+     on fullscreen desktop viewports, producing a nearly empty scrollbar. */
+  flex: 1 1 0;
+  flex-shrink: 0;
+  height: auto;
+  min-height: var(--top-section-min-height);
+  /* Blend the separator into PlayerArea without revealing the dark page below. */
+  border-bottom: var(--pixel-border-width) solid var(--panel);
+}
+.top-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.game-top-area { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.nemesis-area {
+  --nemesis-pile-gap: 12px;
+  --nemesis-info-height: 64px;
+  /* The pile column is split into two equal card slots. Doubling the target
+     card ratio here keeps both Nemesis deck images at 63.5:88. */
+  --nemesis-pile-width-ratio: .3607954545;
+  /* Adjust these three shares to resize the Info Bar regions. */
+  --info-nemesis-share: 3fr;
+  --info-turn-order-share: 4fr;
+  --info-gravehold-share: 2.3fr;
+  /* Each HP track can be shortened independently without changing its region. */
+  --info-nemesis-hp-width: 100%;
+  --info-gravehold-hp-width: 100%;
+  --info-nemesis-token-size: 34px;
+  --info-hp-label-font-size: 13px;
+  --info-hp-value-font-size: 13px;
+  --info-turn-token-size: 36px;
+  --info-turn-token-gap: 4px;
+  --info-turn-round-gap: 6px;
+  --info-turn-round-font-size: 13px;
+  display: flex;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--panel);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+}
+.nemesis-mat-column {
+  flex: 0 0 calc(100cqh * var(--nemesis-mat-ratio));
+  display: flex;
+  min-height: 0;
+}
+.nemesis-mat-column > .card-hover-wrap { display: block; width: 100%; height: 100%; }
+.nemesis-board {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--nemesis-info-height);
+  gap: 10px;
+}
+.nemesis-board-upper {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+.nemesis-pile-column {
+  flex: 0 0 calc((100cqh - var(--nemesis-pile-gap)) * var(--nemesis-pile-width-ratio));
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--nemesis-pile-gap);
+  min-width: 0;
+  min-height: 0;
+}
+.nemesis-pile-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.nemesis-pile-slot > .card-hover-wrap { display: block; width: 100%; height: 100%; }
+.nemesis-pile-inspect {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.nemesis-pile-card,
+.nemesis-specific-pile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: var(--pixel-border-width) solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--panel-inset);
+  overflow: hidden;
+}
+.nemesis-pile-placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding: 6px;
+  border: var(--pixel-border-width) solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--panel-inset);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+.nemesis-pile-slot.is-unavailable .nemesis-pile-placeholder { background: rgba(25, 21, 14, .45); }
+.nemesis-pile-count {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(25, 21, 14, .88);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+.nemesis-discard-button { cursor: pointer; }
+.nemesis-discard-button:hover .nemesis-pile-placeholder { border-color: var(--accent); }
+.nemesis-pile-inspect:hover .nemesis-pile-placeholder { border-color: var(--accent); }
+.nemesis-pile-slot.is-empty .nemesis-pile-placeholder,
+.nemesis-pile-slot.is-empty .nemesis-pile-inspect:hover .nemesis-pile-placeholder { border-color: transparent; }
+.nemesis-pile-slot.is-empty .nemesis-pile-placeholder { background: var(--panel-inset); }
+.nemesis-section-title {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.nemesis-mat-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: var(--pixel-border-width) solid var(--border);
+  border-radius: var(--nemesis-mat-radius);
+  background: var(--panel-inset);
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.nemesis-mat-wrap:has(.nemesis-mat-image) {
+  border-color: transparent;
+  background: transparent;
+}
+.nemesis-mat-wrap.game-highlight {
+  --game-highlight-layer: 2;
+  --game-highlight-width: var(--damage-target-mat-border-width);
+}
+.nemesis-area :is(.nemesis-play-card, .nemesis-mat-wrap):is(
+  .game-highlight--context,
+  .game-highlight--available,
+  .game-highlight--choice,
+  .game-highlight--selected,
+  .game-highlight--required
+)::after {
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.nemesis-area :is(.nemesis-play-card, .nemesis-mat-wrap):is(
+  .game-highlight--context,
+  .game-highlight--available,
+  .game-highlight--choice,
+  .game-highlight--selected,
+  .game-highlight--required
+):hover::after {
+  background-color: color-mix(in srgb, var(--game-highlight-color) 7%, transparent);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--game-highlight-color) 13%, transparent);
+}
+.damage-allocation-badge { position: absolute; top: 7px; right: 7px; z-index: 3; display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border: 2px solid #fff; border-radius: 999px; background: #c9363e; color: #fff; box-shadow: 0 2px 7px rgba(0, 0, 0, .65); font-size: 15px; font-weight: 900; line-height: 1; pointer-events: none; }
+.nemesis-mat-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.nemesis-mat-fallback, .nemesis-card-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--muted);
+  text-align: center;
+}
+.nemesis-sub-board {
+  position: relative;
+  flex: 0 0 calc(100cqh * var(--sub-board-ratio));
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.nemesis-sub-board-image { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.nemesis-sub-board-region {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: inherit;
+  transition: background-color .12s ease, box-shadow .12s ease;
+}
+.nemesis-sub-board-region.is-available,
+.nemesis-sub-board-region.is-selectable { cursor: pointer; }
+.nemesis-sub-board-region.game-highlight { position: absolute; }
+.nemesis-sub-board-region.is-available::after,
+.nemesis-sub-board-region.is-selectable::after { transition: background-color .12s ease; }
+.nemesis-sub-board-region.is-available:hover::after,
+.nemesis-sub-board-region.is-selectable:hover::after { background-color: rgba(0, 0, 0, .1); }
+.nemesis-sub-board-token {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  transition: left .25s ease, top .25s ease;
+}
+.nemesis-sub-board-token--terror { border-radius: var(--card-radius); }
+.nemesis-sub-board-modal-frame {
+  height: min(74vh, 800px);
+  width: auto;
+  max-width: 84vw;
+  overflow: hidden;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+}
+.nemesis-sub-board-modal-frame .nemesis-sub-board {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  flex: none;
+  border: 0;
+  border-radius: inherit;
+  cursor: default;
+}
+.card-hover-preview.nemesis-sub-board-hover-preview {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nemesis-info-bar {
+  min-width: 0;
+  min-height: 0;
+  border: var(--pixel-border-width) solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-inset);
+  padding: 4px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, var(--info-nemesis-share)) minmax(0, var(--info-turn-order-share)) minmax(0, var(--info-gravehold-share));
+}
+.nemesis-info-region { min-width: 0; min-height: 0; padding: 3px 8px; }
+.nemesis-info-nemesis {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nemesis-info-gravehold { display: flex; align-items: center; }
+.nemesis-info-region .hp-block { flex: 1 1 auto; min-width: 0; gap: 6px; }
+.nemesis-info-gravehold .hp-block { position: relative; }
+.nemesis-info-region .hp-name,
+.nemesis-info-region .hp-num { white-space: nowrap; }
+.nemesis-info-region .hp-name { font-size: var(--info-hp-label-font-size); }
+.nemesis-info-region .hp-num { font-size: var(--info-hp-value-font-size); }
+.nemesis-info-region .hpbar { min-width: 20px; }
+.nemesis-info-nemesis .hpbar { flex: 0 1 var(--info-nemesis-hp-width); }
+.nemesis-info-gravehold .hpbar { flex: 0 1 var(--info-gravehold-hp-width); }
+.nemesis-info-counters { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+.nemesis-info-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--warn);
+  font-size: 12px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.nemesis-info-token img {
+  display: block;
+  width: var(--info-nemesis-token-size);
+  height: var(--info-nemesis-token-size);
+  border-radius: 8px;
+  object-fit: cover;
+}
+.nemesis-info-token strong { color: var(--text); }
+.nemesis-specific-buy { position: absolute; right: 4px; bottom: 4px; z-index: 2; padding: 2px 5px; height: 22px; font-size: 10px; }
+.face-up-pile-card {
+  padding: 0;
+  border: var(--pixel-border-width) solid transparent;
+  border-radius: var(--card-radius);
+  background: transparent;
+  overflow: hidden;
+  cursor: default;
+}
+.face-up-pile-card.is-primary-action { cursor: pointer; }
+.face-up-pile-card img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--card-radius) - var(--pixel-border-width)); }
+.asset-subtext { color: var(--muted); font-size: 11px; }
+.pile-box {
+  flex: 1;
+  border: var(--pixel-border-width) solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-inset);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pile-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.pile-count { font-size: 22px; font-weight: 700; }
+.pile-top { color: var(--spell); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.nemesis-play { flex: 1 1 auto; min-width: 0; min-height: 0; border: 0; border-radius: 8px; padding: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--nemesis-pile-gap); background: var(--panel); overflow: visible; }
+.nemesis-play-top { display: flex; min-width: 0; min-height: 0; align-items: center; justify-content: flex-start; gap: 10px; }
+.nemesis-play-row { min-width: 0; min-height: 0; }
+.nemesis-play-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+.nemesis-play-order { color: var(--muted); font-size: 10px; }
+.nemesis-card-scroll { display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; scrollbar-gutter: stable; padding: 0; }
+.nemesis-card-track { min-width: 100%; width: max-content; height: 100%; min-height: 0; display: flex; align-items: stretch; justify-content: flex-start; gap: 10px; }
+.nemesis-play-card { position: relative; flex: 0 0 auto; width: auto; height: 100%; aspect-ratio: var(--card-aspect-ratio); min-height: 0; max-height: 100%; border: var(--pixel-border-width) solid transparent; border-radius: var(--card-radius); background: transparent; overflow: visible; transition: border-color var(--transition-border); z-index: 1; cursor: pointer; }
+.nemesis-stationed-card { cursor: default; }
+.nemesis-stationed-card.effect-target,
+.nemesis-stationed-card.damage-target { cursor: pointer; }
+.nemesis-play-card.game-highlight { --game-highlight-layer: 2; }
+.nemesis-play-card.damage-target { --game-highlight-width: var(--damage-target-card-border-width); }
+.nemesis-play-card.discardable { cursor: pointer; }
+.nemesis-play-card > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--card-radius) - var(--pixel-border-width)); }
+.nemesis-card-meta { position: absolute; right: 3px; bottom: 3px; left: 3px; display: flex; justify-content: space-between; align-items: center; gap: 3px; pointer-events: none; }
+.nemesis-card-token-counter { position: absolute; top: 3px; left: 3px; z-index: 3; pointer-events: none; }
+.nemesis-under-card-stack { position: absolute; right: 4px; bottom: 4px; z-index: 4; display: flex; align-items: flex-start; padding-left: 12px; }
+.nemesis-under-card { width: 34px; height: auto; aspect-ratio: var(--card-aspect-ratio); margin-left: -12px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--card-radius); box-shadow: 0 2px 4px rgba(0, 0, 0, .35); }
+.nemesis-card-counter {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(18, 21, 29, .9);
+  color: var(--text);
+  font-size: 10px;
+  line-height: 1;
+}
+.nemesis-vulnerable-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+}
+

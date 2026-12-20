@@ -1,0 +1,24 @@
+/* ===== Breach bonus ===== */
+.breach-bonus {
+  color: var(--ok);
+  font-size: 10px;
+  margin-top: 2px;
+  line-height: 1.2;
+}
+.breach-token-wrap.decision-breach-target {
+  cursor: pointer;
+}
+.breach-token-wrap.decision-breach-target:hover,
+.breach:has(.breach-focus-button.effect-focus-target:hover) .breach-token-wrap.decision-breach-target {
+  --game-highlight-color: var(--game-highlight-context);
+}
+.breach-focus-button.effect-focus-target:hover,
+.breach:has(.breach-token-wrap.decision-breach-target:hover) .breach-focus-button.effect-focus-target {
+  border-color: var(--accent);
+  background: rgba(242, 202, 97, .14);
+  color: var(--game-highlight-context);
+}
+
+/* ===== Clickable piles ===== */
+.deck-pile.clickable, .discard-pile.clickable { cursor: pointer; }
+

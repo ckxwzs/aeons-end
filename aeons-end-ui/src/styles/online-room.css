@@ -1,0 +1,384 @@
+.online-room {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(155deg, rgba(28, 33, 49, .97), rgba(12, 14, 21, .98));
+  color: var(--text, #f0e8d7);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.online-room::backdrop {
+  background: rgba(6, 8, 14, .82);
+}
+
+.online-room__inner {
+  display: grid;
+  gap: 16px;
+  width: min(920px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 40px) clamp(14px, 4vw, 36px) calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.online-room__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.online-room__eyebrow,
+.online-room__label {
+  margin: 0;
+  color: #c5ad83;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.online-room__header h2 {
+  margin: 6px 0 0;
+  color: #f1eee7;
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.online-room__subtitle,
+.online-room__hint {
+  margin: 6px 0 0;
+  color: rgba(223, 228, 240, .68);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.online-room__close {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.online-room__status {
+  margin: 0;
+  color: #d8c29a;
+  font-size: 12px;
+}
+
+.online-room__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(247, 118, 142, .55);
+  border-radius: 8px;
+  background: rgba(247, 118, 142, .1);
+  color: var(--danger, #f7768e);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.online-room__panel,
+.online-room__room {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid rgba(154, 170, 207, .35);
+  border-radius: 10px;
+  background: linear-gradient(155deg, rgba(28, 33, 49, .9), rgba(15, 18, 27, .94));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .34);
+}
+
+.online-room__panel h3 {
+  margin: 0;
+  color: #edf0f8;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.online-room__field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.online-room__field-head,
+.online-room__room-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.online-room__field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.online-room__seasons {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.online-room__season {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(151, 164, 195, .22);
+  border-radius: 8px;
+  background: rgba(8, 11, 18, .35);
+}
+
+.online-room__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(232, 236, 247, .88);
+  font-size: 13px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.online-room__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #f2ca61;
+}
+
+.online-room__season-head {
+  color: #ffe69a;
+  font-weight: 700;
+}
+
+.online-room__boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 12px;
+  padding-left: 24px;
+}
+
+.online-room__mages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.online-room__mage {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid rgba(202, 213, 239, .23);
+  border-radius: 8px;
+  background: rgba(19, 23, 34, .76);
+  color: var(--text, #f0e8d7);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+
+.online-room__mage:hover:not(:disabled) {
+  border-color: rgba(242, 202, 97, .7);
+  background: rgba(29, 36, 53, .9);
+}
+
+.online-room__mage.is-selected {
+  border-color: rgba(242, 202, 97, .9);
+  background: rgba(242, 202, 97, .16);
+  color: #ffe69a;
+}
+
+.online-room__mage:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.online-room__mini-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid rgba(202, 213, 239, .3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .055);
+  color: #e8ebf2;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.online-room__mini-btn:hover:not(:disabled) {
+  border-color: rgba(242, 202, 97, .7);
+  color: #ffe69a;
+}
+
+.online-room__mini-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.online-room__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.online-room__chip {
+  padding: 4px 9px;
+  border: 1px solid rgba(242, 202, 97, .4);
+  border-radius: 999px;
+  background: rgba(242, 202, 97, .08);
+  color: #ffe69a;
+  font-size: 11px;
+}
+
+.online-room__validation {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border: 1px solid rgba(247, 198, 118, .5);
+  border-radius: 8px;
+  background: rgba(247, 198, 118, .08);
+  color: #ffd28a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.online-room__select,
+.online-room__input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid rgba(151, 164, 195, .3);
+  border-radius: 8px;
+  background: rgba(7, 10, 18, .72);
+  color: var(--text, #f0e8d7);
+  font: inherit;
+  font-size: 13px;
+}
+
+.online-room__join {
+  display: grid;
+  gap: 12px;
+}
+
+.online-room__submit {
+  min-height: 44px;
+  justify-self: start;
+  padding-inline: 20px;
+}
+
+.online-room__room-head .online-room__code {
+  display: block;
+  margin-top: 4px;
+  color: #ffe69a;
+  font-size: clamp(24px, 6vw, 34px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 4px;
+}
+
+.online-room__seat-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.online-room__seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(151, 164, 195, .2);
+  border-radius: 8px;
+  background: rgba(8, 11, 18, .36);
+  font-size: 13px;
+}
+
+.online-room__seat.is-self {
+  border-color: rgba(242, 202, 97, .55);
+}
+
+.online-room__seat-index {
+  color: #c5ad83;
+  font-size: 11px;
+}
+
+.online-room__tag {
+  padding: 2px 6px;
+  border: 1px solid rgba(242, 202, 97, .45);
+  border-radius: 4px;
+  color: #ffe69a;
+  font-size: 10px;
+}
+
+.online-room__seat-state {
+  margin-left: auto;
+  color: var(--danger, #f7768e);
+  font-size: 11px;
+}
+
+.online-room__seat-state.is-online {
+  color: var(--game-highlight-available, #9ece6a);
+}
+
+@media (max-width: 600px) {
+  .online-room__field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .online-room__mages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .online-room__boxes {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 8px;
+  }
+
+  .online-room__submit {
+    width: 100%;
+    justify-self: stretch;
+  }
+}
+
+.online-room__meta {
+  margin: 0;
+  color: var(--text-muted, #b8b0a0);
+  font-size: 0.8rem;
+}
+
+.online-room__notice {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(217, 164, 65, 0.45);
+  border-radius: 8px;
+  background: rgba(217, 164, 65, 0.12);
+  font-size: 0.85rem;
+}
+
+.online-room__invite {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+
+.online-room__invite-link {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}

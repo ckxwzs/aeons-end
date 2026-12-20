@@ -1,0 +1,160 @@
+/* Live Nemesis mechanics panel (single-player). */
+.nemesis-live {
+  width: 246px;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-inset);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.nemesis-live-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.nemesis-live-title {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.nemesis-live-kind {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nemesis-live-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.nemesis-live-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 18px;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .07);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.nemesis-live-chip.is-warning { border-color: rgba(240, 180, 76, .45); color: #ffd58a; }
+.nemesis-live-chip.is-danger { border-color: rgba(224, 107, 107, .6); background: rgba(150, 40, 40, .28); color: #ffb3b3; }
+.nemesis-live-forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border-left: 2px solid var(--accent);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .05);
+}
+.nemesis-live-forecast.is-danger { border-left-color: #e06b6b; background: rgba(150, 40, 40, .18); }
+.nemesis-live-forecast-label {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.nemesis-live-line { font-size: 10.5px; line-height: 1.28; overflow-wrap: anywhere; }
+.nemesis-live-tracks { display: flex; flex-direction: column; gap: 4px; }
+.nemesis-live-track { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; }
+.nemesis-live-track-label { flex: 0 0 auto; color: var(--muted); font-size: 9.5px; font-weight: 700; }
+.nemesis-live-track-steps { display: flex; flex-wrap: wrap; gap: 3px; }
+.nemesis-live-step {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 26px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.05;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color .12s ease, background-color .12s ease, filter .12s ease;
+}
+.nemesis-live-step:hover { filter: brightness(1.15); }
+.nemesis-live-step.is-current { border-color: #f2c14e; background: rgba(242, 193, 78, .2); color: #ffe9b3; }
+.nemesis-live-step.is-next { border-color: #7fc4e8; background: rgba(127, 196, 232, .14); }
+.nemesis-live-step.is-danger { border-color: #e06b6b; background: rgba(170, 50, 50, .3); color: #ffc0c0; }
+.nemesis-live-step.is-action { border-color: #8ed88e; background: rgba(80, 160, 90, .22); }
+.nemesis-live-step.is-selected { outline: 2px solid #fff; outline-offset: 1px; z-index: 1; }
+.nemesis-live-step[aria-disabled="true"] { opacity: .78; cursor: default; }
+.nemesis-live-step-cost { color: #cfe8b0; font-size: 8.5px; font-weight: 700; line-height: 1; }
+.nemesis-live-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.nemesis-live-buy {
+  align-self: flex-start;
+  min-height: 26px;
+  padding: 3px 7px;
+  font-size: 10px;
+}
+.nemesis-sub-board-region.is-track-highlight {
+  z-index: 2;
+  background: rgba(242, 193, 78, .26);
+  box-shadow: inset 0 0 0 2px rgba(242, 193, 78, .9);
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .app[data-mobile-pane="nemesis"] .nemesis-live {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-title,
+  .app[data-mobile-pane="nemesis"] .nemesis-live-kind { font-size: 12px; }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-chip { min-height: 24px; font-size: 11.5px; }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-line { font-size: 12px; }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-detail { font-size: 11.5px; }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-step {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-step-cost { font-size: 10px; }
+  .app[data-mobile-pane="nemesis"] .nemesis-live-buy { min-height: 44px; font-size: 12px; }
+}

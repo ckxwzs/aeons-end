@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 2,
+  "boardId": "blight-lord-normal",
+  "boardName": "Blight Lord · Tainted Track",
+  "imageFile": "Blight Lord Tainted Track.jpg",
+  "imageSize": {
+    "width": 1380,
+    "height": 1848
+  },
+  "regions": [
+    {
+      "id": "b1",
+      "label": "Tainted Track space 1",
+      "x": 11.45,
+      "y": 16.02,
+      "width": 24.64,
+      "height": 16.23
+    },
+    {
+      "id": "b2",
+      "label": "Tainted Track space 2",
+      "x": 36.23,
+      "y": 15.37,
+      "width": 26.81,
+      "height": 19.37
+    },
+    {
+      "id": "b3",
+      "label": "Tainted Track space 3",
+      "x": 63.04,
+      "y": 18.61,
+      "width": 25.94,
+      "height": 18.61
+    },
+    {
+      "id": "b4",
+      "label": "Tainted Track space 4",
+      "x": 63.77,
+      "y": 39.07,
+      "width": 24.06,
+      "height": 17.32
+    },
+    {
+      "id": "b5",
+      "label": "Tainted Track space 5",
+      "x": 36.23,
+      "y": 39.83,
+      "width": 26.81,
+      "height": 19.16
+    },
+    {
+      "id": "b6",
+      "label": "Tainted Track space 6",
+      "x": 11.45,
+      "y": 43.61,
+      "width": 24.78,
+      "height": 17.75
+    },
+    {
+      "id": "b7",
+      "label": "Tainted Track space 7",
+      "x": 11.45,
+      "y": 62.88,
+      "width": 24.64,
+      "height": 17.75
+    },
+    {
+      "id": "b8",
+      "label": "Tainted Track space 8",
+      "x": 36.23,
+      "y": 65.15,
+      "width": 26.81,
+      "height": 17.75
+    },
+    {
+      "id": "b9",
+      "label": "Tainted Track space 9",
+      "x": 62.9,
+      "y": 65.91,
+      "width": 25.87,
+      "height": 19.32
+    }
+  ],
+  "anchors": [
+    {
+      "id": "b1-token",
+      "label": "Blight Lord token",
+      "regionId": "b1",
+      "x": 15.4,
+      "y": 17.64,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b2-token",
+      "label": "Blight Lord token",
+      "regionId": "b2",
+      "x": 41.27,
+      "y": 18.56,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b3-token",
+      "label": "Blight Lord token",
+      "regionId": "b3",
+      "x": 67.64,
+      "y": 21.43,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b4-token",
+      "label": "Blight Lord token",
+      "regionId": "b4",
+      "x": 67.43,
+      "y": 41.23,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b5-token",
+      "label": "Blight Lord token",
+      "regionId": "b5",
+      "x": 41.27,
+      "y": 42.91,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b6-token",
+      "label": "Blight Lord token",
+      "regionId": "b6",
+      "x": 15.47,
+      "y": 46.0,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b7-token",
+      "label": "Blight Lord token",
+      "regionId": "b7",
+      "x": 15.4,
+      "y": 65.26,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b8-token",
+      "label": "Blight Lord token",
+      "regionId": "b8",
+      "x": 41.27,
+      "y": 67.53,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    },
+    {
+      "id": "b9-token",
+      "label": "Blight Lord token",
+      "regionId": "b9",
+      "x": 67.46,
+      "y": 69.07,
+      "tokenSize": {
+        "width": 16.74,
+        "height": 12.99
+      }
+    }
+  ]
+}

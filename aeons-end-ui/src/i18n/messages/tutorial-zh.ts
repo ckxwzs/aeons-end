@@ -1,0 +1,27 @@
+import type { TutorialMessageKey } from './tutorial-en'
+
+export const tutorialZh: Record<TutorialMessageKey, string> = {
+  'tutorial.previous': '上一步',
+  'tutorial.next': '下一步',
+  'tutorial.skip': '跳过教学',
+  'tutorial.welcome.title': '欢迎来到末日决战',
+  'tutorial.welcome.text': '这场引导对局将介绍每回合的核心操作。你可以随时跳过；教学进度不会写入正式存档。',
+  'tutorial.turn.title': '回合与阶段',
+  'tutorial.turn.text': '玩家与天罚共用随机回合顺序。法师回合先施放已准备的法术，再执行主要阶段行动。',
+  'tutorial.gems.title': '打出宝石获得以太',
+  'tutorial.gems.text': '从手牌打出一张宝石，它会生成本回合可用的以太。未使用的以太会在回合结束时消失。',
+  'tutorial.market.title': '获得供应卡牌',
+  'tutorial.market.text': '购买一张高亮且费用足够的供应卡。它通常会进入你的弃牌堆顶，让后续回合变得更强。',
+  'tutorial.charge.title': '为技能充能',
+  'tutorial.charge.text': '花费以太获得充能。充能达到上限后，就能发动法师的独特技能。',
+  'tutorial.breach.title': '调整或开启裂隙',
+  'tutorial.breach.text': '调整裂隙可降低开启费用。你也可以直接支付开启费用，永久开启裂隙。法术可以准备到已开启或本回合调整过的裂隙。',
+  'tutorial.spell.title': '准备法术',
+  'tutorial.spell.text': '选择手牌中的一张法术，将它准备到符合条件的裂隙。下次法师回合时，就可以施放它。',
+  'tutorial.end.title': '结束主要阶段',
+  'tutorial.end.text': '完成行动后结束回合。打出的宝石和遗物按你选择的顺序进入弃牌堆，然后将手牌补至五张。',
+  'tutorial.nemesis.title': '天罚回合',
+  'tutorial.nemesis.text': '天罚会自动抽取并结算卡牌。如果需要玩家选择，会显示相应决策；完成后教学会继续。',
+  'tutorial.complete.title': '你已经掌握基础操作',
+  'tutorial.complete.text': '你已经体验了完整的回合流程。可以自由继续这场对局，或返回主菜单开始新游戏。',
+}

@@ -1,0 +1,15 @@
+{
+  "name": "aeons-end-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loopback authoritative WebSocket server for Aeon's End digital",
+  "main": "server.cjs",
+  "scripts": {
+    "start": "npm --prefix ../aeons-end-engine run build && node server.cjs",
+    "pretest": "npm --prefix ../aeons-end-engine run build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

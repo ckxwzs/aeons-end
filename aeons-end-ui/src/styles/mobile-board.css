@@ -1,0 +1,453 @@
+/* Mobile board layout (<=760px). Active only when the app root carries
+   data-mobile-pane; desktop and unattributed mobile viewports are untouched. */
+.mobile-nav { display: none; }
+@media (max-width: 760px) {
+  .app .touch-inspect-toggle { display: none; }
+  .mobile-nav {
+    position: relative;
+    order: 1;
+    flex: none;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 3px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: #171619;
+  }
+  .mobile-nav button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 2px;
+    color: #f3dfbb;
+    background: #302c29;
+    border: 1px solid #786044;
+    font-size: 13px;
+  }
+  .mobile-nav button[aria-pressed=true] { background: #ebc786; color: #21180e; }
+  .mobile-actions {
+    position: absolute;
+    bottom: 100%;
+    right: 0;
+    display: grid;
+    width: min(230px, 100%);
+  }
+  .app[data-mobile-pane] {
+    --mobile-nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: 1fr;
+    width: 100%;
+    height: var(--viewport-height);
+    overflow: hidden;
+  }
+
+  .app[data-mobile-pane] .main-col {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    isolation: isolate;
+    padding-bottom: 8px;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .app[data-mobile-pane] .log-col { display: none; }
+
+  /* ===== Pane switching ===== */
+  .app[data-mobile-pane="player"] .top-section,
+  .app[data-mobile-pane="market"] .top-main,
+  .app[data-mobile-pane="market"] .player-area,
+  .app[data-mobile-pane="nemesis"] .market-col,
+  .app[data-mobile-pane="nemesis"] .player-area {
+    display: none;
+  }
+
+  /* ===== Player pane ===== */
+  .app[data-mobile-pane="player"] {
+    --breach-size: 112px;
+    --pile-card-width: 84px;
+    --pile-card-height: 116.31px;
+    --hand-card-width: var(--pile-card-width);
+    --hand-card-height: var(--pile-card-height);
+    --hand-row-height: 132px;
+    --played-row-height: 116px;
+    --mini-card-width: 50px;
+    --mini-card-height: 69.29px;
+    --zone-gap: 6px;
+    --market-card-width: 72px;
+    --control-height: 40px;
+  }
+
+  .app[data-mobile-pane="player"] .player-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 0 auto;
+    height: auto;
+    min-height: 0;
+    padding: 8px 8px 0;
+  }
+
+  .app[data-mobile-pane="player"] .player-area > .char-row { display: none; }
+
+  /* Breaches: 2x2 grid so every Breach and its Focus/Open buttons stay reachable. */
+  .app[data-mobile-pane="player"] .breaches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    justify-items: center;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .app[data-mobile-pane="player"] .breach {
+    flex: none;
+    width: 100%;
+    max-width: 140px;
+    min-height: 0;
+    gap: 4px;
+  }
+
+  .app[data-mobile-pane="player"] .breach-token-wrap {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+
+  .app[data-mobile-pane="player"] .breach .btns {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .app[data-mobile-pane="player"] .breach .btns .btn.small {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .app[data-mobile-pane="player"] .trinket-deck-pile {
+    position: static;
+    top: auto;
+    right: auto;
+    transform: none;
+    align-self: center;
+    flex: none;
+    width: 76px;
+    height: auto;
+    aspect-ratio: var(--card-aspect-ratio);
+    margin: 0;
+  }
+
+  /* Played zones keep the desktop column logic with compact padding. */
+  .app[data-mobile-pane="player"] .played-zones { gap: 6px; }
+  .app[data-mobile-pane="player"] .played-zone { padding: 18px 4px 4px; }
+  .app[data-mobile-pane="player"] .played-zone-headings { top: 2px; gap: 6px; }
+
+  /* Hand row: full-width scrollable hand on top, piles wrapped below. */
+  .app[data-mobile-pane="player"] .hand-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    grid-template-columns: none;
+  }
+
+  .app[data-mobile-pane="player"] .hand-row .mage-area { display: none; }
+
+  .app[data-mobile-pane="player"] .hand {
+    order: 1;
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+    height: var(--hand-row-height);
+    grid-column: auto;
+    grid-row: auto;
+    padding: 4px 2px 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .app[data-mobile-pane="player"] .hand-card-entry {
+    flex: 0 0 var(--hand-card-width);
+    width: var(--hand-card-width);
+    min-width: var(--hand-card-width);
+    height: var(--hand-card-height);
+  }
+
+  .app[data-mobile-pane="player"] .hand-row > .deck-pile,
+  .app[data-mobile-pane="player"] .hand-row > .discard-pile,
+  .app[data-mobile-pane="player"] .hand-row > .player-specific-deck-pile,
+  .app[data-mobile-pane="player"] .hand-row > .player-cards-in-play-pile {
+    order: 2;
+    flex: 0 0 auto;
+    width: 64px;
+    min-width: 64px;
+    height: auto;
+    aspect-ratio: var(--card-aspect-ratio);
+    align-self: center;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .app[data-mobile-pane="player"] .hand-row > .discard-pile { margin-left: auto; }
+
+  /* Controls stay sticky above the 56px mobile nav and wrap into tap-sized rows. */
+  .app[data-mobile-pane="player"] .player-area > .controls {
+    position: sticky;
+    bottom: var(--mobile-nav-height);
+    z-index: var(--z-controls);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 8px 0 6px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .app[data-mobile-pane] .controls-left {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .app[data-mobile-pane] .char-select {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .app[data-mobile-pane] .char-btn {
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .app[data-mobile-pane] .controls-main {
+    position: static;
+    left: auto;
+    margin: 0;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .app[data-mobile-pane] .controls .btn {
+    height: auto;
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .app[data-mobile-pane] .controls .btn.small {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .app[data-mobile-pane] .controls-utility {
+    position: static;
+    inset: auto;
+    order: 0;
+    margin-left: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .app[data-mobile-pane] .controls .controls-utility .utility-icon-button:not(.destroyed-cards-button),
+  .app[data-mobile-pane] .controls .controls-utility .touch-inspect-toggle {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .app[data-mobile-pane] .controls .controls-utility .destroyed-cards-button {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .app[data-mobile-pane] .controls .end-turn-warning {
+    max-width: min(260px, 80vw);
+  }
+
+  /* ===== Market pane ===== */
+  .app[data-mobile-pane="market"] .top-section {
+    display: block;
+    flex: none;
+    height: auto;
+    min-height: 0;
+    border-bottom: 0;
+    container-type: normal;
+  }
+
+  .app[data-mobile-pane="market"] .market-col {
+    display: flex;
+    flex: none;
+    width: 100%;
+    height: auto;
+    padding: 8px 8px 12px;
+    border: 0;
+  }
+
+  .app[data-mobile-pane="market"] .market-grid {
+    flex: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    align-items: start;
+    align-content: start;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  .app[data-mobile-pane="market"] .pile {
+    justify-self: center;
+    width: 100%;
+    max-width: 160px;
+    height: auto;
+    max-height: none;
+    aspect-ratio: var(--card-aspect-ratio);
+  }
+
+  /* ===== Nemesis pane ===== */
+  .app[data-mobile-pane="nemesis"] .top-section {
+    display: block;
+    flex: none;
+    height: auto;
+    min-height: 0;
+    border-bottom: 0;
+    container-type: normal;
+  }
+
+  .app[data-mobile-pane="nemesis"] .top-main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .app[data-mobile-pane="nemesis"] .game-top-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-area {
+    --nemesis-card-height: min(38vw, 140px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: none;
+    height: auto;
+    min-height: 0;
+    padding: 8px 8px 12px;
+    overflow: visible;
+    container-type: normal;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-mat-column {
+    flex: 0 0 auto;
+    align-self: center;
+    width: min(100%, 210px);
+    aspect-ratio: 3 / 4;
+    height: auto;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-board {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-board-upper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 0;
+    container-type: normal;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-sub-board {
+    flex: 1 1 100%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--sub-board-ratio);
+    min-height: 0;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-pile-column {
+    flex: 1 1 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-pile-column > * {
+    flex: none;
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--card-aspect-ratio);
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-play {
+    flex: 1 1 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-play-top {
+    min-height: var(--nemesis-card-height);
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-card-track {
+    height: var(--nemesis-card-height);
+    min-height: 0;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-play-card {
+    height: var(--nemesis-card-height);
+    max-height: none;
+    width: auto;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-info-bar {
+    flex-direction: column;
+    display: flex;
+    gap: 2px;
+    padding: 6px;
+    --info-turn-token-size: 30px;
+    --info-hp-label-font-size: 12px;
+    --info-hp-value-font-size: 12px;
+  }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-info-region { padding: 2px 4px; }
+
+  .app[data-mobile-pane="nemesis"] .nemesis-info-nemesis,
+  .app[data-mobile-pane="nemesis"] .nemesis-info-gravehold {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

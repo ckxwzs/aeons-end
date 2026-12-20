@@ -1,0 +1,669 @@
+{
+ "description": "TTS Chinese patch sheet cell for each wave1 card image. Crop formula: x=[round(col*W/gw),round((col+1)*W/gw)], y=[round(row*H/gh),round((row+1)*H/gh)].",
+ "cards": [
+  {
+   "web_id": "agony_field",
+   "web_name": "Agony Field",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 5,
+   "row": 1
+  },
+  {
+   "web_id": "amethyst_shard",
+   "web_name": "Amethyst Shard",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 8,
+   "row": 4
+  },
+  {
+   "web_id": "amplify_vision",
+   "web_name": "Amplify Vision",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 8,
+   "row": 1
+  },
+  {
+   "web_id": "arcane_nexus",
+   "web_name": "Arcane Nexus",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 7,
+   "row": 0
+  },
+  {
+   "web_id": "avatar_of_wrath",
+   "web_name": "Avatar of Wrath",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 6,
+   "row": 3
+  },
+  {
+   "web_id": "awaken",
+   "web_name": "Awaken",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 0
+  },
+  {
+   "web_id": "bane_sire",
+   "web_name": "Bane Sire",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 6,
+   "row": 2
+  },
+  {
+   "web_id": "blasting_staff",
+   "web_name": "Blasting Staff",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 1,
+   "row": 3
+  },
+  {
+   "web_id": "bleed_static",
+   "web_name": "Bleed Static",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 7,
+   "row": 2
+  },
+  {
+   "web_id": "blood_cry",
+   "web_name": "Blood Cry",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 2,
+   "row": 3
+  },
+  {
+   "web_id": "bottled_vortex",
+   "web_name": "Bottled Vortex",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 5,
+   "row": 1
+  },
+  {
+   "web_id": "buried_light",
+   "web_name": "Buried Light",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 0,
+   "row": 5
+  },
+  {
+   "web_id": "burning_opal",
+   "web_name": "Burning Opal",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 3,
+   "row": 6
+  },
+  {
+   "web_id": "cauterizer",
+   "web_name": "Cauterizer",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 9,
+   "row": 0
+  },
+  {
+   "web_id": "cerephage",
+   "web_name": "Cerephage",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 5,
+   "row": 1
+  },
+  {
+   "web_id": "chaos_arc",
+   "web_name": "Chaos Arc",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 2,
+   "row": 6
+  },
+  {
+   "web_id": "cleave",
+   "web_name": "Cleave",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 8,
+   "row": 2
+  },
+  {
+   "web_id": "clouded_sapphire",
+   "web_name": "Clouded Sapphire",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 4,
+   "row": 0
+  },
+  {
+   "web_id": "consuming_void",
+   "web_name": "Consuming Void",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 1
+  },
+  {
+   "web_id": "convoke",
+   "web_name": "Convoke",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781931335291FABC6ADDBEFD2A131143EB220256E8C5F478C5.jpg",
+   "grid": "10x7",
+   "col": 9,
+   "row": 4
+  },
+  {
+   "web_id": "crystal",
+   "web_name": "Crystal",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 2,
+   "row": 0
+  },
+  {
+   "web_id": "dark_fire",
+   "web_name": "Dark Fire",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 4,
+   "row": 4
+  },
+  {
+   "web_id": "devastate",
+   "web_name": "Devastate",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781931335291FABC6ADDBEFD2A131143EB220256E8C5F478C5.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 5
+  },
+  {
+   "web_id": "diamond_cluster",
+   "web_name": "Diamond Cluster",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 4,
+   "row": 5
+  },
+  {
+   "web_id": "digest",
+   "web_name": "Digest",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 8,
+   "row": 1
+  },
+  {
+   "web_id": "dispel",
+   "web_name": "Dispel",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 2
+  },
+  {
+   "web_id": "doom_aegis",
+   "web_name": "Doom Aegis",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 8,
+   "row": 5
+  },
+  {
+   "web_id": "emerald_shard",
+   "web_name": "Emerald Shard",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 0,
+   "row": 1
+  },
+  {
+   "web_id": "essence_theft",
+   "web_name": "Essence Theft",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 5,
+   "row": 4
+  },
+  {
+   "web_id": "eviscerate",
+   "web_name": "Eviscerate",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781931335291FABC6ADDBEFD2A131143EB220256E8C5F478C5.jpg",
+   "grid": "10x7",
+   "col": 8,
+   "row": 4
+  },
+  {
+   "web_id": "eye_of_nothing",
+   "web_name": "Eye of Nothing",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 3,
+   "row": 2
+  },
+  {
+   "web_id": "feral_lightning",
+   "web_name": "Feral Lightning",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 5
+  },
+  {
+   "web_id": "flare",
+   "web_name": "Flare",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 3,
+   "row": 2
+  },
+  {
+   "web_id": "flexing_dagger",
+   "web_name": "Flexing Dagger",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 1,
+   "row": 1
+  },
+  {
+   "web_id": "focusing_orb",
+   "web_name": "Focusing Orb",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 3,
+   "row": 3
+  },
+  {
+   "web_id": "frenzy",
+   "web_name": "Frenzy",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781931335291FABC6ADDBEFD2A131143EB220256E8C5F478C5.jpg",
+   "grid": "10x7",
+   "col": 6,
+   "row": 4
+  },
+  {
+   "web_id": "garnet_shard",
+   "web_name": "Garnet Shard",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 2,
+   "row": 3
+  },
+  {
+   "web_id": "gather_darkness",
+   "web_name": "Gather Darkness",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 7,
+   "row": 6
+  },
+  {
+   "web_id": "godfeeders",
+   "web_name": "Godfeeders",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 3,
+   "row": 1
+  },
+  {
+   "web_id": "gorge",
+   "web_name": "Gorge",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 1,
+   "row": 1
+  },
+  {
+   "web_id": "haze_spewer",
+   "web_name": "Haze Spewer",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 9,
+   "row": 2
+  },
+  {
+   "web_id": "ignite",
+   "web_name": "Ignite",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 6,
+   "row": 2
+  },
+  {
+   "web_id": "invoke_carnage",
+   "web_name": "Invoke Carnage",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 1,
+   "row": 3
+  },
+  {
+   "web_id": "jade",
+   "web_name": "Jade",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 9,
+   "row": 2
+  },
+  {
+   "web_id": "jagged_one",
+   "web_name": "Jagged One",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 7,
+   "row": 3
+  },
+  {
+   "web_id": "lava_tendril",
+   "web_name": "Lava Tendril",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 3
+  },
+  {
+   "web_id": "lay_waste",
+   "web_name": "Lay Waste",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 3,
+   "row": 3
+  },
+  {
+   "web_id": "lobotomize",
+   "web_name": "Lobotomize",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 2,
+   "row": 1
+  },
+  {
+   "web_id": "mages_talisman",
+   "web_name": "Mage's Talisman",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 7,
+   "row": 4
+  },
+  {
+   "web_id": "memory_eater",
+   "web_name": "Memory Eater",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 6,
+   "row": 1
+  },
+  {
+   "web_id": "mindguzzler",
+   "web_name": "Mindguzzler",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 4,
+   "row": 1
+  },
+  {
+   "web_id": "moonstone_shard",
+   "web_name": "Moonstone Shard",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 8,
+   "row": 1
+  },
+  {
+   "web_id": "needlemaw",
+   "web_name": "Needlemaw",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 2,
+   "row": 3
+  },
+  {
+   "web_id": "obliterate",
+   "web_name": "Obliterate",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 6,
+   "row": 6
+  },
+  {
+   "web_id": "oblivion_swell",
+   "web_name": "Oblivion Swell",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 4,
+   "row": 5
+  },
+  {
+   "web_id": "onslaught",
+   "web_name": "Onslaught",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 5,
+   "row": 3
+  },
+  {
+   "web_id": "phoenix_flame",
+   "web_name": "Phoenix Flame",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 1,
+   "row": 1
+  },
+  {
+   "web_id": "planar_insight",
+   "web_name": "Planar Insight",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 1,
+   "row": 0
+  },
+  {
+   "web_id": "provoker",
+   "web_name": "Provoker",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 0,
+   "row": 3
+  },
+  {
+   "web_id": "pulverizing_ray",
+   "web_name": "Pulverizing Ray",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 5,
+   "row": 2
+  },
+  {
+   "web_id": "quartz_shard",
+   "web_name": "Quartz Shard",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 6,
+   "row": 2
+  },
+  {
+   "web_id": "raze",
+   "web_name": "Raze",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781931335291FABC6ADDBEFD2A131143EB220256E8C5F478C5.jpg",
+   "grid": "10x7",
+   "col": 1,
+   "row": 5
+  },
+  {
+   "web_id": "reality_rupture",
+   "web_name": "Reality Rupture",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 5,
+   "row": 4
+  },
+  {
+   "web_id": "rolling_death",
+   "web_name": "Rolling Death",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 4,
+   "row": 3
+  },
+  {
+   "web_id": "scorn",
+   "web_name": "Scorn",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 3,
+   "row": 3
+  },
+  {
+   "web_id": "searing_ruby",
+   "web_name": "Searing Ruby",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 6
+  },
+  {
+   "web_id": "seize",
+   "web_name": "Seize",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781931335291FABC6ADDBEFD2A131143EB220256E8C5F478C5.jpg",
+   "grid": "10x7",
+   "col": 7,
+   "row": 4
+  },
+  {
+   "web_id": "sifters_pearl",
+   "web_name": "Sifter's Pearl",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 4,
+   "row": 4
+  },
+  {
+   "web_id": "skewer",
+   "web_name": "Skewer",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 8,
+   "row": 3
+  },
+  {
+   "web_id": "slaughter",
+   "web_name": "Slaughter",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 8,
+   "row": 0
+  },
+  {
+   "web_id": "spark",
+   "web_name": "Spark",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 4,
+   "row": 0
+  },
+  {
+   "web_id": "spectral_echo",
+   "web_name": "Spectral Echo",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925114160B95EBEF5447FD27210CAC6C93E095BF02DCDEC.jpg",
+   "grid": "10x7",
+   "col": 3,
+   "row": 1
+  },
+  {
+   "web_id": "sunder",
+   "web_name": "Sunder",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 6
+  },
+  {
+   "web_id": "thought_biter",
+   "web_name": "Thought Biter",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 0,
+   "row": 1
+  },
+  {
+   "web_id": "topple",
+   "web_name": "Topple",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 9,
+   "row": 5
+  },
+  {
+   "web_id": "tourmaline_shard",
+   "web_name": "Tourmaline Shard",
+   "sheet": "httpssteamusercontentaakamaihdnetugc206438239781925336743E6B808371345D3D542C2D0BA630A1777408084.jpg",
+   "grid": "10x6",
+   "col": 3,
+   "row": 1
+  },
+  {
+   "web_id": "unrelenting_ire",
+   "web_name": "Unrelenting Ire",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 9,
+   "row": 2
+  },
+  {
+   "web_id": "unstable_prism",
+   "web_name": "Unstable Prism",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192758739BEA112B38FDFB6E0E1DC72156A0289A22156288.jpg",
+   "grid": "10x6",
+   "col": 8,
+   "row": 2
+  },
+  {
+   "web_id": "venomite",
+   "web_name": "Venomite",
+   "sheet": "httpssteamusercontentaakamaihdnetugc2064382397819293738E276568289E75B03454A846AC5307DDBE691AA4A.jpg",
+   "grid": "10x7",
+   "col": 0,
+   "row": 3
+  },
+  {
+   "web_id": "vile_feast",
+   "web_name": "Vile Feast",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978193139644DE13808B1FBA1A72398E1105BD7EE7EF6CF9B9C.jpg",
+   "grid": "10x6",
+   "col": 7,
+   "row": 1
+  },
+  {
+   "web_id": "vriswood_amber",
+   "web_name": "V'riswood Amber",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 6,
+   "row": 4
+  },
+  {
+   "web_id": "wildfire_whip",
+   "web_name": "Wildfire Whip",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192504831D868AAC7EA0620BB0EE66616788D0B2A32D900B.jpg",
+   "grid": "10x7",
+   "col": 6,
+   "row": 0
+  },
+  {
+   "web_id": "woven_sky",
+   "web_name": "Woven Sky",
+   "sheet": "httpssteamusercontentaakamaihdnetugc20643823978192495928CA22DD1CCF89F643C660E9C8E5EA8013A6266AB.jpg",
+   "grid": "10x5",
+   "col": 5,
+   "row": 2
+  }
+ ]
+}

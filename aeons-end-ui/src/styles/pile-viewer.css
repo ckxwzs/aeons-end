@@ -1,0 +1,129 @@
+/* ===== Pile viewer modal ===== */
+.pile-modal .muted { color: var(--muted); font-weight: 400; font-size: 12px; }
+.pile-modal .empty { color: var(--muted); font-style: italic; padding: 10px 0; }
+.pile-modal {
+  width: min(calc(var(--pile-columns, 5) * 92px + 188px), calc(100vw - 32px));
+  min-width: min(280px, calc(100vw - 32px));
+  max-height: min(88vh, 720px);
+  overflow-y: auto;
+}
+.pile-modal > h3 { padding-inline: 42px; text-align: center; }
+.pile-modal:not(.pile-modal-with-labels) {
+  width: min(calc(var(--pile-columns, 5) * 92px + 64px), calc(100vw - 32px));
+  min-width: min(440px, calc(100vw - 32px));
+}
+.pile-modal.qu-form-pile-modal {
+  width: min(calc(var(--large-card-width) + 64px), calc(100vw - 32px));
+  min-width: min(calc(var(--large-card-width) + 64px), calc(100vw - 32px));
+}
+.pile-viewer-overlay { z-index: var(--z-pile-viewer); }
+.pile-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+.pile-row {
+  display: grid;
+  grid-template-columns: repeat(var(--pile-columns, 5), minmax(0, 82px));
+  justify-content: center;
+  gap: 10px;
+}
+.pile-row-labeled {
+  width: 100%;
+  grid-template-columns: 92px repeat(var(--pile-columns, 5), minmax(0, 82px));
+  justify-content: start;
+}
+.pile-modal.qu-form-pile-modal .qu-form-pile-row {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  justify-content: center;
+}
+.qu-form-pile-flip-scene { flex: 0 0 var(--large-card-width); width: var(--large-card-width); height: var(--large-card-height); padding: 0; border: 0; border-radius: var(--radius-card); background: transparent; }
+.qu-form-pile-flip-scene .mage-modal-image { border-radius: var(--radius-card); object-fit: cover; }
+.pile-row-label {
+  align-self: center;
+  justify-self: start;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+}
+.pile-card {
+  border: var(--pixel-border-width) solid var(--border);
+  border-radius: var(--card-radius);
+  padding: 6px 12px;
+  background: rgba(17, 17, 14, .62);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pile-card.pile-card-image {
+  width: 82px;
+  height: auto;
+  aspect-ratio: var(--card-aspect-ratio);
+  padding: 0;
+  overflow: hidden;
+}
+.pile-card.pile-card-image.card-surface--large {
+  width: var(--large-card-width);
+  height: var(--large-card-height);
+  padding: 0;
+  border-radius: var(--radius-card);
+}
+.pile-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pile-card.player-card-in-play-choice {
+  cursor: pointer;
+}
+.pile-card.player-card-in-play-choice.player-card-in-play-disabled {
+  cursor: not-allowed;
+  opacity: .62;
+}
+.pile-card.recall-card-action {
+  cursor: pointer;
+}
+.recall-pile-hint { margin: 0 0 8px; color: var(--game-highlight-recall); font-size: var(--font-size-small); }
+
+@media (max-width: 520px) {
+  .pile-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .pile-row-labeled {
+    grid-template-columns: 78px repeat(var(--pile-columns, 5), minmax(0, 1fr));
+  }
+  .pile-card.pile-card-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--card-aspect-ratio);
+  }
+  .pile-modal.qu-form-pile-modal .pile-card.pile-card-image.card-surface--large {
+    width: min(var(--large-card-width), calc(100vw - 64px));
+    height: auto;
+    aspect-ratio: var(--card-aspect-ratio);
+  }
+  .decision-card-zone .decision-card-row {
+    width: max-content;
+    grid-template-columns: repeat(var(--choice-columns), 82px);
+  }
+}
+
+.card.small.selected { border-color: transparent; }
+.card.pending-board-card {
+  cursor: pointer;
+}
+.card.pending-board-card-selected {
+  /* Selected board cards stay in the same top board layer as hovered cards. */
+  z-index: var(--z-card-hover);
+  transform: translateY(-3px);
+}
+

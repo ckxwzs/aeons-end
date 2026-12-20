@@ -1,0 +1,31 @@
+{
+  "name": "aeons-end-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "prebuild": "npm run generate:images",
+    "build": "vite build",
+    "build:static": "vite build --mode static --outDir dist-static --emptyOutDir",
+    "build:pages": "vite build --mode pages --outDir dist-pages --emptyOutDir",
+    "verify:static": "node ../scripts/verify-static-build.mjs",
+    "build:local-demo": "npm run generate:images && vite build --mode local-demo --outDir ../local-demo-site --emptyOutDir && node ../scripts/generate-local-update-manifest.mjs",
+    "generate:images": "node ../scripts/generate-image-imports.mjs && python ../scripts/generate-card-thumbs.py",
+    "preview": "vite preview",
+    "pretest:e2e": "npm run generate:images",
+    "test:e2e": "playwright test",
+    "test:ui-gallery": "playwright test tests/ui-gallery.spec.ts"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@playwright/test": "^1.52.0",
+    "typescript": "~5.7.2",
+    "vite": "^5.4.11",
+    "vue-tsc": "^2.1.10"
+  }
+}

@@ -1,0 +1,32 @@
+import type { Message, MessageParams } from './en'
+import type { mageChoicesEn } from './mage-choices-en'
+
+export const mageChoicesZh: Record<keyof typeof mageChoicesEn, Message> = {
+  'engine.mageChoice.formSupply.offerGiver': '使用给予者形态，将获得的牌放到一名盟友的牌库上？',
+  'engine.mageChoice.formSupply.offerTaker': (p: MessageParams) => `使用夺取者形态，将获得的牌放到${p.mage}的牌库上？`,
+  'engine.mageChoice.formSupply.chooseAlly': '选择一名盟友，其牌库将接收获得的牌',
+  'engine.mageChoice.firethorns.choosePlayer': '选择一名玩家揭示火棘',
+  'engine.mageChoice.firethorns.chooseCards': (p: MessageParams) => `${p.mage}：从你的牌库或弃牌堆中选择至多两张火棘牌放入手牌`,
+  'engine.mageChoice.firethorns.noneAvailable': (p: MessageParams) => `${p.mage}：你的牌库或弃牌堆中没有可用的火棘牌`,
+  'engine.mageChoice.gainTrinkets.choosePlayer': '选择一名获得饰物的玩家',
+  'engine.mageChoice.gainTrinkets.chooseOnePrompt': '选择一张获得的饰物放入手牌',
+  'engine.mageChoice.gainTrinkets.chooseOneOption': (p: MessageParams) => `将${p.card}放入手牌`,
+  'engine.mageChoice.mageSpecificCard.choosePlayer': '选择一名获得火棘的玩家',
+  'engine.mageChoice.tressaVault.chooseTreasure': '选择一张放到特蕾莎的宝库底部的 3 级宝藏',
+  'engine.mageChoice.resetBreach.choose': '选择一座要重置的已开启盟友裂隙',
+  'engine.mageChoice.focus.chooseSelf': '选择一座未开启的裂隙进行调整',
+  'engine.mageChoice.focus.chooseAny': '选择一座玩家裂隙进行调整',
+  'engine.mageChoice.focus.chooseForPlayer': (p: MessageParams) => `${p.mage}选择一座裂隙进行调整`,
+  'engine.mageChoice.revealTop.chooseDiscardOrTop': (p: MessageParams) => `${p.mage}揭示了${p.card}：将其弃掉还是放回牌库顶？`,
+  'engine.mageChoice.revealTop.discard': '弃掉揭示的牌',
+  'engine.mageChoice.revealTop.keep': '将其放回牌库顶',
+  'engine.mageChoice.conjure.chooseAlly': '选择一名进行召唤的盟友',
+  'engine.mageChoice.conjure.choosePlayer': '选择一名进行召唤的玩家',
+  'engine.mageChoice.conjure.ownCard': (p: MessageParams) => `召唤：查看你牌库顶的${p.card}`,
+  'engine.mageChoice.conjure.allyCard': (p: MessageParams) => `${p.mage}进行召唤：查看其牌库顶的${p.card}`,
+  'engine.mageChoice.revealForDiscard.reorderPrompt': (p: MessageParams) => `揭示牌库顶的 ${p.amount} 张牌。拖动以重新排序，然后选择任意张弃掉。`,
+  'engine.mageChoice.revealForDiscard.prompt': (p: MessageParams) => `揭示牌库顶的 ${p.amount} 张牌并选择任意张弃掉`,
+  'engine.mageChoice.revealSpellTop.choosePlayer': '选择一名揭示其牌库顶牌的玩家',
+  'engine.mageChoice.cast.chooseAllySpell': '选择一名盟友手牌中的一张法术牌施放两次',
+  'engine.mageChoice.cast.clickToCastAgain': (p: MessageParams) => `点击${p.card}再次施放`,
+}
