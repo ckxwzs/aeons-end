@@ -82,7 +82,7 @@
 
 ## 待裁定（未确认项，暂不当作已定规则）
 
-审计报告位置：`D:/UserData/AeonsEnd/research/audit/AUDIT_REPORT.md`（另有 `D:/UserData/AeonsEnd/research/audit/AUDIT_BRIEF.md`）。以下两项以卡面、规则书和官方裁定核对后再定稿，并在必要时调整实现：
+以下两项以卡面、规则书和官方裁定核对后再定稿，并在必要时调整实现：
 
 - **Warper**（The Nameless，T2 Minion，生命 9）：此随从对齐 IV；玩家造成伤害时必须对该随从造成伤害。当前实现（`nemesis/wayward-one.ts` 的 `damageTargetConstraint` + `engine/targets.ts`）：Warper 在场时单目标敌方伤害只能打 Warper，分割伤害至少分配 1 点给 Warper、其余可分给其他敌人，Warper 离场后约束解除；待裁定确认官方对分段伤害、Reeve「Quelling Blade」两段结算及已被其他效果移走时的边界表述，再决定是否需要调整。
 - **Slag Horror**（The Nameless，T3 Minion，生命 18）：英文卡面为“Any player gains two Tainted Jades. Advance the Tainted Track.”，未写去向；中文卡面写“置于手牌中”。当前数据（`data/wave1/nemeses/blight-lord.ts`）暂按进弃牌堆 `discard` 实现；按通用“gain”规则倾向弃牌堆，但需以官方规则书/裁定确认手牌还是弃牌堆，同时核对 Unleash 的“any player gains a Tainted Jade”措辞，确认前不把任一种写成定论。
