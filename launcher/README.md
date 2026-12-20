@@ -18,7 +18,7 @@ npm --prefix aeons-end-engine run build
 
 客户端构建版本固定来自构建期的 `import.meta.env.VITE_GAME_VERSION || 'preview-13'`，不读取运行时配置，界面标记版本来源为 `build`。启动服务端/启动器时若需要改版本号，请使用同一个 `VITE_GAME_VERSION` 环境变量；非回环代理连接缺少或使用不匹配的版本会在建房前被拒绝，旧纯回环客户端仍兼容缺省版本。版本不一致时客户端会收到 `VERSION_MISMATCH` 并显示双语错误提示，不会进入房间。
 
-构建版本、`version.json` 与联机版本握手保持 `preview-13`：打包前不要设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 仍为 `preview-13`。
+新包计划名为 `preview-13-p2p`（在线包、`-static`、Pages 的 `-pages` 按工具后缀命名），但构建版本、`version.json` 与联机版本握手仍保持 `preview-13`：打包前不要设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 仍为 `preview-13`。`D:/UserData/AeonsEnd/publish13/`（`main`、`gh-pages`）与现有 `releases/preview-13*` 都是本次 p2p 改造前的旧快照，不能直接推送；需等源码冻结、重新构建校验并打包 `preview-13-p2p` 后重建快照。
 
 ## 默认：仅本机回环
 
@@ -104,7 +104,7 @@ npm --prefix aeons-end-ui run verify:pages
 node scripts/verify-static-runtime.mjs
 ```
 
-`launcher/launcher.test.cjs` 覆盖 `--pages-origin` 精确 Origin/Host 配对与版本握手。
+当前 `launcher/launcher.test.cjs` 共 9 项（含 `--pages-origin` 精确 Origin/Host 配对与版本握手）；`verify/platform13/final/` 保存的 7/7 日志早于 `--pages-origin` 改造，20:23 的 Playwright `.last-run.json` 只有 `passed` 结论、未保存完整日志，打包 `preview-13-p2p` 前需重跑并保存日志。
 
 UI 定向回归（需本机 Chromium）：
 
@@ -124,7 +124,8 @@ npx playwright test tests/online-invite.spec.ts tests/online-room.spec.ts tests/
 - 未在真实局域网跨机、真实手机或第二台设备上验证；LAN 模式仅在 `127.0.0.1:5372` 上模拟私网主机校验与代理流程。
 - 未实际运行 Tailscale 或 Tailscale Serve，未验证真实 `tailscale serve` 的 Host 转发细节、证书、TLS/`wss://` 链路或 Funnel 行为；仅验证网关的精确主机名校验与启动器打印的配置命令。`--pages-origin` 跨源路径同样只在回环端口用保留 `Host`/`Origin` 头模拟，未在真实 GitHub Pages HTTPS 页面与异地 Tailscale 房主间跨机实测。
 - GitHub Pages 尚未上传或上线；`static` / `pages` 的手动选房主流程只在本机回环以模拟 `wss://*.ts.net` 目标验证（`static-pages-online.spec.ts` 与 `verify-static-runtime.mjs`），未在真实 Pages HTTPS 页面、真实异地 Tailscale 房主或第二台设备上实测。Pages 托管缓存头与 `pages` 子路径部署后的 `version.json` 行为待真实上线确认。
-- 旧构建产物早于当前手动选房主流程并含过期文案，发布前需重新构建并重跑校验。
+- `releases/preview-13*`（含 `preview-13-pages`）与 `D:/UserData/AeonsEnd/publish13/` 旧快照早于当前 p2p 改造并含旧文案，不能直接推送或作为当前成品。
 - 未测试真实休眠/Wi-Fi 半开连接、切后台长时间恢复、弱网与真实断网；心跳与重连分别由服务端单测（不回应 pong 的客户端被终止）和浏览器测试（代理强制断开后重连同一座位）模拟。
 - 未在真实移动设备非安全上下文（局域网 `http://`）验证剪贴板权限；已提供 `navigator.clipboard` 不可用时的旧式复制降级，失败时自动选中邀请链接并提示手动复制，并用移动视口模拟覆盖两条降级路径。
 - 未验证 IPv6 链路本地绑定（可能需要网卡作用域 ID）、多个启动器实例同时启动时的端口冲突处理、以及中文路径下 `Play.bat` 的实际双击行为。
+- 本轮未做 Git 写入、安装依赖、上传或部署。

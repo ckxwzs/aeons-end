@@ -581,6 +581,7 @@ export interface CardDistributionItem {
 export type PendingDecision = PendingDecisionBase & (
   | {
       kind: 'choose_one'
+      ownerId?: PlayerId
       options: DecisionOption[]
       /** Optional presentation hint for choices with long text. */
       layout?: 'stacked-panels' | 'two-button-choice' | 'mage-ability' | 'large-card-selection' | 'large-card-choice' | 'centered-prompt-cards' | 'centered-prompt' | 'sub-board-region-choice'
@@ -969,6 +970,15 @@ export type CardEffect =
       condition?: CardEffectCondition
       /** Continue the following effects from the selected ally's perspective. */
       continueAsTarget?: boolean
+    }
+  | {
+      /** Let the activator allocate up to `amount` charge among allies, one point per choice. */
+      kind: 'allocate_charge'
+      amount: number
+      /** Internal continuation: points already allocated before this step. */
+      allocated?: number
+      /** Internal continuation: ally receiving one point at this step. */
+      recipientId?: PlayerId
     }
   | {
       /** Grant one charge for each qualifying card in each affected hand. */

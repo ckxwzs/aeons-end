@@ -3696,6 +3696,86 @@ export function createEffectResolver(services: EffectResolutionServices) {
       continue
     }
 
+    if (effect.kind === 'allocate_charge') {
+      const total = Math.max(0, Math.floor(effect.amount))
+      const sourceId = resolution.sourcePlayerId ?? currentPlayerId
+      if (g.players.length === 1) {
+        // True solo keeps the existing ally rule: the sole Mage is their own ally
+        // and receives the charge automatically up to their threshold.
+        const targets = g.players.filter(player => isAlly(g, sourceId, player.id))
+        let remaining = total
+        for (const target of targets) {
+          const gained = gainPlayerCharge(g, target, remaining)
+          remaining -= gained
+          if (gained > 0) messages.push(chargeLog(g, target, gained))
+          if (remaining === 0) break
+        }
+        if (remaining > 0) messages.push(logMessage(g, `${remaining} charge cannot be gained`,
+          'log.effect.capped', { amount: remaining }))
+        continue
+      }
+      let allocated = Math.min(total, Math.max(0, Math.floor(effect.allocated ?? 0)))
+      if (effect.recipientId) {
+        const recipient = g.players.find(player => player.id === effect.recipientId)
+        if (!recipient || !isAlly(g, sourceId, recipient.id) ||
+          allocated >= total || recipient.charge >= recipient.chargeThreshold) {
+          messages.push(logMessage(g, 'Invalid collective charge allocation choice',
+            'log.decisionError.invalidChoice'))
+          continue
+        }
+        const gained = gainPlayerCharge(g, recipient, 1)
+        if (gained > 0) {
+          allocated += gained
+          messages.push(chargeLog(g, recipient, gained))
+        }
+      }
+      const remaining = total - allocated
+      const eligibleAllies = g.players.filter(player =>
+        isAlly(g, sourceId, player.id) && player.charge < player.chargeThreshold)
+      if (remaining <= 0 || eligibleAllies.length === 0) continue
+      const prompt = `Allocate up to ${total} charge among allies (${allocated}/${total} allocated)`
+      const promptKey = 'engine.xaxos.metaphysicalLink.prompt'
+      const promptParams = { allocated, remaining, total }
+      const options: CardEffectOption[] = [
+        ...eligibleAllies.map(ally => ({
+          id: `charge:${ally.id}`,
+          label: `Give 1 charge to ${ally.mageType}`,
+          labelKey: 'engine.xaxos.metaphysicalLink.giveCharge',
+          labelParams: { mage: ally.mageType, allocated, remaining, total },
+          effects: [{
+            kind: 'allocate_charge' as const, amount: total, allocated, recipientId: ally.id,
+          }],
+        })),
+        {
+          id: 'finish',
+          label: allocated === 0
+            ? `Finish without allocating charge (0/${total})`
+            : `Finish allocating charge (${allocated}/${total})`,
+          labelKey: 'engine.xaxos.metaphysicalLink.finish',
+          labelParams: { allocated, remaining, total },
+          effects: [],
+        },
+      ]
+      const allocationChoice: CardEffect = {
+        kind: 'choose_one',
+        prompt,
+        promptKey,
+        promptParams,
+        options,
+      }
+      const decision = createDecision(g, prompt, 'choose_one', {
+        ownerId: sourceId,
+        options: options.map(option => ({
+          id: option.id,
+          label: option.label,
+          labelKey: option.labelKey,
+          labelParams: option.labelParams,
+        })),
+      }, resolution.sourceCardId, { key: promptKey, params: promptParams })
+      messages.push(...pauseEffect(g, resolution, allocationChoice, decision))
+      return messages
+    }
+
     if (effect.kind === 'prevent_damage_this_turn') {
       g.damagePrevention = true
       messages.push(logMessage(g, 'Players and Gravehold are protected from damage this turn',

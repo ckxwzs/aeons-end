@@ -30,7 +30,9 @@ function projectOptions(options, includeRegionContext) {
     const labelParams = sanitizeParams(option.labelParams);
     const needsRegionContext = includeRegionContext ||
       (labelParams !== undefined && typeof labelParams.region === 'string');
-    if (needsRegionContext) {
+    if (option.labelKey === 'engine.xaxos.metaphysicalLink.giveCharge' && typeof labelParams?.mage === 'string') {
+      item.labelParams = { mage: labelParams.mage };
+    } else if (needsRegionContext) {
       if (typeof option.regionId === 'string') item.regionId = option.regionId;
       if (labelParams) item.labelParams = labelParams;
     }

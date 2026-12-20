@@ -109,7 +109,7 @@ export function createMages(makeBreach: BreachFactory): Record<string, MageDef> 
     abilityName: 'Metaphysical Link',
     abilityTrigger: { kind: 'main_phase', scope: 'any_player' },
     abilityEffects: [
-      { kind: 'gain_charge', amount: 4, target: 'allies_collectively' },
+      { kind: 'allocate_charge', amount: 4 },
       { kind: 'reveal_turn_order_deck' },
     ],
     hp: 10,

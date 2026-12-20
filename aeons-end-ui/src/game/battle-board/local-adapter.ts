@@ -1033,7 +1033,7 @@ function projectControls(
     canAffordCharge: !!selected && currentPlayerSelected && canGainCharge(game, selectedId),
     showFreeSpellCast: state.debugFreeSpellCastEnabled === true && isMain && currentPlayerSelected,
     canFreeSpellCast: hasPreppedSpell && !game.pendingDecision && !game.pendingEffect,
-    showAbility: isMain && currentPlayerSelected && canActivateAbilityDuringMain(game, selectedId),
+    showAbility: isMain && !!selected && canActivateAbilityDuringMain(game, selectedId),
     canActivateAbility: ready && !(abilityNeedsPreppedSpell && !hasPreppedSpell),
     doomTokenTrack,
     knowledgeCount: mageDefinition?.tracksKnowledge ? Number(selected?.knowledge ?? 0) : null,

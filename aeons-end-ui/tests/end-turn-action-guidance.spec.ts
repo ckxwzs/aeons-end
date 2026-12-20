@@ -139,6 +139,30 @@ test('End Turn hand-card guidance follows Chinese and English locale changes', a
   await expect(warning).toContainText('Play Crystal')
 })
 
+test('Xaxos can activate on an ally main phase', async ({ page }) => {
+  await startGame(page)
+  await applyDebugState(page, state => {
+    const [active, ally] = state.game.players
+    ally.mageType = 'xaxos'
+    ally.charge = ally.chargeThreshold = 5
+    active.charge = 0
+    state.selectedPlayer = ally.id
+    state.phase = state.game.currentPhase = 'main'
+    state.game.currentTurn = active.id
+  })
+  const ability = page.getByRole('button', { name: 'Activate Ability', exact: true })
+  await expect(ability).toBeEnabled()
+  await ability.click()
+  const dialog = page.locator('.decision-modal')
+  await expect(dialog).toContainText('0/4')
+  await dialog.getByText('Give Jian 1 charge').click()
+  await expect(dialog).toContainText('1/4')
+  await page.evaluate(async () => (await import('/src/i18n/index.ts')).setLocale('zh'))
+  await expect(dialog).toContainText('剩余 3 点')
+  await dialog.getByText('结束分配').click()
+  await expect(dialog).not.toContainText('结束分配')
+})
+
 test('End Turn ally-ability guidance follows Chinese and English locale changes', async ({ page }) => {
   await startGame(page)
   await applyDebugState(page, state => {

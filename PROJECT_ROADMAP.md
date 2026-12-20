@@ -16,7 +16,7 @@
 
 ## 现状与资料入口
 
-正本 `<workspace>/project`；下文 D 为 `<workspace>`。最新候选为 `D/releases/preview-13/Play.bat` 与静态站 `D/releases/preview-13-static/`、`D/releases/preview-13-static.zip`（未上传）；上一版 `D/releases/preview-12/Play.bat` 与旧包保留供回滚/历史对照。尚无本项目已验证的公开网址、跨机或公网对战。Git HEAD 为 `733237e`（Preview 12 源码快照）；Preview 13 平台线改动仍在工作区未提交，旧基线 `f06149e` 仅作历史，不能拿上游分支直接发布 Preview 13。
+正本 `D:/UserData/AeonsEnd/project`；下文 D 为 `D:/UserData/AeonsEnd`。最新候选为 `D/releases/preview-13/Play.bat` 与静态站 `D/releases/preview-13-static/`、`D/releases/preview-13-static.zip`（未上传）；上一版 `D/releases/preview-12/Play.bat` 与旧包保留供回滚/历史对照。尚无本项目已验证的公开网址、跨机或公网对战。Git HEAD 为 `733237e`（Preview 12 源码快照）；Preview 13 平台线改动仍在工作区未提交，旧基线 `f06149e` 仅作历史，不能拿上游分支直接发布 Preview 13。
 
 | 已核对项 | 现状与证据 |
 |---|---|
@@ -380,7 +380,7 @@ BoardOL 的能力基线是：免下载免注册、规则自动结算、单人 / 
 - 卡面图片仍为英文，中文界面下卡图文字不翻译。
 - 部分动态决策、纯文本日志及其技能名仍为英文。66 个缺译卡名（61 张天罚牌 + 5 张 Tressa 态势）译名表 0/66，待用户后补。
 - 联机限本机回环与 Wave 1，房间数据在内存中，未提供跨机 / 公网联机或部署。
-- 标准玩家胜局与天罚胜局均通过重放验证。种子 27 的中文胜局可导入 `archive/victory-27.json`。
+- 标准玩家胜局与天罚胜局均通过重放验证。种子 27 的中文胜局可导入 `D:/UserData/_tmp_aeons_demo/victory-27.json`。
 - 调试面板、UI 画廊、子棋盘布局编辑器等开发入口未本地化，正常玩家流程不经过。
 - 线上试玩版尚未部署本轮及此前所有改动。
 - 本地 Git 基线为 `baseline-209`。素材库未纳入版本控制，恢复或在 CI 构建时需另行准备 `image-database/`。
@@ -411,8 +411,8 @@ node <输出目录>/<临时脚本>.js
 
 本地运行试玩版：
 
-- 新版：`archive/preview-09/Play.bat`（已验收）。
-- 第一版：`archive/试玩版-01`（已验收）。
+- 新版：`D:/UserData/_tmp_aeons_demo/preview-09/Play.bat`（已验收）。
+- 第一版：`D:/UserData/_tmp_aeons_demo/试玩版-01`（已验收）。
 - 开发运行：`aeons-end-ui` 下 `npm run dev`；联机房间需另起服务端，`aeons-end-server` 下 `npm start`（先构建引擎，再启动 `127.0.0.1:5197` 回环 WebSocket）。
 
 标准验证命令：

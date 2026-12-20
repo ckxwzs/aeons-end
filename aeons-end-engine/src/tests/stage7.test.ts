@@ -1000,6 +1000,17 @@ function testMageAbilities(): void {
   xaxosGame.turnOrderDeck = [xaxos.id, 'nemesis', xaxosAlly.id]
   assert(activateAbility(xaxosGame, xaxos.id)?.includes('Metaphysical Link activated'), 'Xaxos activates during an ally main phase')
   assertEqual(xaxos.charge, 0, 'Xaxos charge is consumed')
+  const xaxosAllocation = xaxosGame.pendingDecision
+  assert(xaxosAllocation?.kind === 'choose_one', 'Xaxos allocates charge one point at a time')
+  assert(xaxosAllocation.options.some(option => option.id === `charge:${xaxosAlly.id}`),
+    'Xaxos can give charge to an ally')
+  assert(!xaxosAllocation.options.some(option => option.id === `charge:${xaxos.id}`),
+    'Xaxos cannot give charge to himself')
+  for (let point = 0; point < 4; point++) {
+    const allocation = xaxosGame.pendingDecision
+    assert(allocation?.kind === 'choose_one', 'Each charge point asks for the next recipient')
+    resolvePendingDecision(xaxosGame, allocation.id, { kind: 'choose_one', optionId: `charge:${xaxosAlly.id}` })
+  }
   assertEqual(xaxosAlly.charge, 4, 'Xaxos allies collectively gain four charges')
   assertEqual(xaxosGame.pendingDecision?.kind, 'reorder_turn_order', 'Xaxos can reveal the remaining turn-order deck')
   resolvePendingDecision(xaxosGame, xaxosGame.pendingDecision!.id, {

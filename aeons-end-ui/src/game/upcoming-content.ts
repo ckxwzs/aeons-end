@@ -1,4 +1,4 @@
-// Source: research/content-gap.md
+// Source: D:/UserData/_tmp_aeons_demo/research/content-gap.md
 //   Section 2.3 (mage gap: 86 entries), Section 2.4 (nemesis gap: 66 entries),
 //   Section 2.1 (unimplemented boxes/expansions: 25 entries).
 // Generated: 2026-12-18
@@ -15,7 +15,7 @@ export interface UpcomingContentEntry {
   readonly chineseName?: string
 }
 
-export const UPCOMING_CONTENT_SOURCE = 'research/content-gap.md'
+export const UPCOMING_CONTENT_SOURCE = 'D:/UserData/_tmp_aeons_demo/research/content-gap.md'
 export const UPCOMING_CONTENT_GENERATED_DATE = '2026-12-18'
 
 export const UPCOMING_CONTENT: readonly UpcomingContentEntry[] = [

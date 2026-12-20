@@ -1,6 +1,9 @@
 import type { Message, MessageParams } from './en'
 
 export const mageChoicesEn = {
+  'engine.xaxos.metaphysicalLink.prompt': (p: MessageParams) => `Allocate charges to allies: ${p.allocated}/${p.total} given, ${p.remaining} left. You may finish early.`,
+  'engine.xaxos.metaphysicalLink.giveCharge': (p: MessageParams) => `Give ${p.mage} 1 charge`,
+  'engine.xaxos.metaphysicalLink.finish': 'Finish allocation',
   'engine.mageChoice.formSupply.offerGiver': 'Use Giver Form to place the gained card on an ally’s deck?',
   'engine.mageChoice.formSupply.offerTaker': (p: MessageParams) => `Use Taker Form to place the gained card on ${p.mage}’s deck?`,
   'engine.mageChoice.formSupply.chooseAlly': 'Choose an ally whose deck will receive the gained card',

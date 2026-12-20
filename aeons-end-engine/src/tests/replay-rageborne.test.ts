@@ -44,6 +44,7 @@ function loadFixture(): Replay {
     path.resolve(process.cwd(), 'fixtures', 'victory-27.json'),
     path.resolve(process.cwd(), '..', 'fixtures', 'victory-27.json'),
     path.resolve(process.cwd(), '..', '..', 'fixtures', 'victory-27.json'),
+    'D:/UserData/AeonsEnd/fixtures/victory-27.json',
   ]
   const file = candidates.find((candidate: string) => fs.existsSync(candidate))
   assert(file, 'The 526-step victory fixture must be available')

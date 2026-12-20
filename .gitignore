@@ -44,10 +44,8 @@ Desktop.ini
 ~$*.xlsx
 
 # Local assets, release artifacts and browser test output
-/image-database/.backup/
-/image-database/.card-review-zh.json
-/aeons-end-ui/dist-pages/
-/aeons-end-ui/dist-static/
+/image-database/
+/aeons-end-ui/src/card-thumbs/
 /local-demo-site/
 /local-update-manifest.tsv
 **/test-results/

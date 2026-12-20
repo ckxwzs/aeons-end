@@ -5,6 +5,28 @@ const assert = require('node:assert/strict');
 const match = require('./match.cjs');
 const { projectDecisionChoice } = require('./decision-view.cjs');
 
+test('Xaxos owns allocation and reordering during another player’s main phase', () => {
+  const { createMatch, actionsFor, apply } = require('./authority.cjs');
+  let state = createMatch({ mages: ['jian', 'xaxos', 'brama'], difficulty: 'standard', nemesis: 'rageborne' }, 0);
+  const [active, caster, ally] = state.game.players;
+  state.game.currentTurn = active.id;
+  state.game.currentPhase = 'main';
+  caster.charge = caster.chargeThreshold;
+  state = apply(state, 1, { type: 'ability', args: [caster.id] });
+  for (const optionId of [`charge:${ally.id}`, `charge:${active.id}`, 'finish']) {
+    assert.deepEqual(actionsFor(state, 0), []);
+    assert.deepEqual(actionsFor(state, 2), []);
+    const choice = match.project(state, 1).choice;
+    assert.deepEqual(choice.options[0].labelParams, { mage: 'jian' });
+    const action = actionsFor(state, 1).find(a => a.args[1]?.optionId === optionId);
+    assert.ok(action);
+    state = apply(state, 1, action);
+  }
+  assert.deepEqual(state.game.players.map(p => p.charge), [1, 0, 1]);
+  assert.equal(match.project(state, 1).choice.kind, 'reorder_turn_order');
+  assert.deepEqual(actionsFor(state, 0), []);
+});
+
 const CHOICE_KEYS = new Set([
   'kind', 'promptKey', 'promptParams', 'options', 'cardId', 'cards',
   'destination', 'total', 'remaining', 'targets', 'reorderable',

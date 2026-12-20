@@ -2,6 +2,9 @@ import type { Message, MessageParams } from './en'
 import type { mageChoicesEn } from './mage-choices-en'
 
 export const mageChoicesZh: Record<keyof typeof mageChoicesEn, Message> = {
+  'engine.xaxos.metaphysicalLink.prompt': (p: MessageParams) => `向盟友分配充能：已分配 ${p.allocated}/${p.total} 点，剩余 ${p.remaining} 点。可以提前结束。`,
+  'engine.xaxos.metaphysicalLink.giveCharge': (p: MessageParams) => `给${p.mage}增加 1 点充能`,
+  'engine.xaxos.metaphysicalLink.finish': '结束分配',
   'engine.mageChoice.formSupply.offerGiver': '使用给予者形态，将获得的牌放到一名盟友的牌库上？',
   'engine.mageChoice.formSupply.offerTaker': (p: MessageParams) => `使用夺取者形态，将获得的牌放到${p.mage}的牌库上？`,
   'engine.mageChoice.formSupply.chooseAlly': '选择一名盟友，其牌库将接收获得的牌',

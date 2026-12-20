@@ -35,7 +35,7 @@ npm run build:pages    # GitHub Pages 子路径：dist-pages
    npm run build:static
    npm run build:pages
    ```
-   需要新的构建版本号时才设置 `VITE_GAME_VERSION`。当前构建版本、`version.json` 与联机版本握手保持 `preview-13`：打包前不要设置 `VITE_GAME_VERSION`，并确认 `dist-static/version.json` 与 `dist-pages/version.json` 的 `version` 均为 `preview-13`。
+   需要新的构建版本号时才设置 `VITE_GAME_VERSION`。下一轮新包计划名为 `preview-13-p2p`，但构建版本、`version.json` 与联机版本握手仍保持 `preview-13`：打包前不要设置 `VITE_GAME_VERSION`，并确认 `dist-static/version.json` 与 `dist-pages/version.json` 的 `version` 均为 `preview-13`。
 2. 运行静态产物校验（按模式检查）：
    ```bash
    cd aeons-end-ui
@@ -48,23 +48,23 @@ npm run build:pages    # GitHub Pages 子路径：dist-pages
    cd ..
    node scripts/verify-static-runtime.mjs
    ```
-   当前脚本覆盖：主菜单与版本信息 `preview-13`；版本面板检查更新；静态联机入口说明“私网联机需房主邀请”且打开对话框、点击检查/展示目标、取消前均零 WebSocket；拒绝 http、用户信息、非 443 端口、非 `*.ts.net`/公网域名、子路径、额外查询参数、非法房间码；图鉴与大图加载；引导教学；开局并自动保存；Ctrl+D 无调试面板；对局中不检查更新也不强刷；回主菜单出现新版本通知；确认弹窗可取消、确认后带 `?v=` 重载；更新后存档保留；存档导出、清空后导入恢复；模拟同址回滚（低版本也提示）与确认；390×844 手机视口图鉴与开局；只发同源只读请求且无页面或控制台错误；以及回环模拟的私网房主流程——检查 `https://node.tailnet.ts.net/?room=…`、确认前零连接、确认后仅连 `wss://node.tailnet.ts.net/ws` 并应用按目标隔离的座位令牌。发布前必须在当前源码上重跑上述校验并保存日志。
+   当前脚本共 22 个检查项，覆盖：主菜单与版本信息 `preview-13`；版本面板检查更新；静态联机入口说明“私网联机需房主邀请”且打开对话框、点击检查/展示目标、取消前均零 WebSocket；拒绝 http、用户信息、非 443 端口、非 `*.ts.net`/公网域名、子路径、额外查询参数、非法房间码；图鉴与大图加载；引导教学；开局并自动保存；Ctrl+D 无调试面板；对局中不检查更新也不强刷；回主菜单出现新版本通知；确认弹窗可取消、确认后带 `?v=` 重载；更新后存档保留；存档导出、清空后导入恢复；模拟同址回滚（低版本也提示）与确认；390×844 手机视口图鉴与开局；只发同源只读请求且无页面或控制台错误；以及回环模拟的私网房主流程——检查 `https://node.tailnet.ts.net/?room=…`、确认前零连接、确认后仅连 `wss://node.tailnet.ts.net/ws` 并应用按目标隔离的座位令牌。**现有已保存日志** `D:/UserData/AeonsEnd/verify/platform13/final/` 为 p2p 改造前旧脚本的 19/19；`verify/pages-gh-20261220/` 为 18:08 的 7/7（亦早于 20:12 改造）；20:23 的 `aeons-end-ui/test-results/.last-run.json` 仅记录 Playwright `passed`，无对应完整日志。打包 `preview-13-p2p` 前必须重跑上述校验并保存日志。
 4. 人工复核产物目录：`static` 只含 `index.html`、`assets/`、`favicon.svg`、`version.json`、`_headers`、`vercel.json`；`pages` 只含 `index.html`、`assets/`、`favicon.svg`、`version.json`、`.nojekyll`。不得出现 `scripts/`、`card_review/`、`aeons-end-server/`、`aeons-end-desktop/`、`image-database/`、校对草稿、日志或机器路径。
 5. 真实托管（HTTPS）上线前确认：首页与 `version.json` 响应头和缓存规则生效；`/assets/*` 返回长缓存头；强刷或新开标签首屏可加载；断网后已加载页面可继续单机游玩；`pages` 的子路径资源与 `version.json` 均能相对解析。GitHub Pages 尚未上线，真实平台缓存头待实测。
 
 ## 4. 更新与发布步骤
 
-1. 用新的 `VITE_GAME_VERSION` 构建（当前保持 `preview-13`，不升版本号）并完成第 3 节校验；保留上一版完整产物目录及版本清单（建议至少保留上一版全部指纹资源与入口）。
+1. 用新的 `VITE_GAME_VERSION` 构建（`preview-13-p2p` 计划不升版本号，保持 `preview-13`）并完成第 3 节校验；保留上一版完整产物目录及版本清单（建议至少保留上一版全部指纹资源与入口）。
 2. **先上传新版本新增或变化的 `/assets/*` 与 `/favicon.svg`**，保留旧版本所有指纹文件，不在发布窗口删除旧资源；这样旧标签页仍能加载其引用的旧 JS/卡图，不会因缺文件中断。
 3. 最后原子替换同一网址的 `/index.html` 与 `/version.json`（`static` 可同时更新 `_headers` / `vercel.json`）；固定网址始终指向最近一次通过验收的整包。
 4. 客户端行为：主菜单挂载时才请求同源 `version.json`；版本与当前 `GAME_VERSION` 不同即显示可用版本通知，绝不自动刷新。对局进行中不轮询、不弹更新、不刷新；返回主菜单后提示，点击“更新到 …”弹出确认框，确认后写入 `?v=<version>` 并重载页面。浏览器存档 `aeons-end-saves-v3` 位于同源 localStorage，重载后保留。
 
-### 版本与打包约定
+### 新包计划 `preview-13-p2p` 与旧快照
 
-- 构建版本、`version.json` 与联机版本握手保持一致（当前 `preview-13`：不设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 仍为 `preview-13`；非回环连接缺少或不匹配 `clientVersion` 会收到 `VERSION_MISMATCH`）。
-- 打包工具位于 `tools/`：在线/静态使用 `tools/package_platform.py`（包含 `launcher/`、`aeons-end-server/net-policy.cjs` 与最新 `dist` / `dist-static`），Pages 使用 `tools/package_pages.py`（取 `dist-pages`）。均须依次执行 `--dry-run` / `--create` / `--verify`，且不覆盖既有产物。
-- 发布前需先停写源码、重跑全量校验并保存日志，再确认发布与上传授权。
-- 旧构建产物早于当前手动选房主流程，含旧文案“独立静态站不提供联机”，不能直接推送或替代当前构建；须在当前源码冻结、校验并重新构建后再发布。
+- 计划名 `preview-13-p2p`；按现有工具后缀，在线包为 `releases/preview-13-p2p`、根路径静态站为 `releases/preview-13-p2p-static`（含 ZIP），Pages 包为 `releases/preview-13-p2p-pages`（含 ZIP）。构建版本、`version.json` 与联机版本握手仍为 `preview-13`（不设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 仍为 `preview-13`；非回环连接缺少或不匹配 `clientVersion` 会收到 `VERSION_MISMATCH`）。
+- 打包工具：在线/静态 `python D:/UserData/AeonsEnd/tools/package_platform.py preview-13-p2p`（含当前 `launcher/`、`aeons-end-server/net-policy.cjs` 与最新 `dist` / `dist-static`）；Pages `python D:/UserData/AeonsEnd/tools/package_pages.py preview-13-p2p`（取 `dist-pages`）。均须依次 `--dry-run` / `--create` / `--verify`，保留旧 `preview-13*` 不覆盖。
+- 该计划尚未执行；需先停写源码、重跑全量校验并保存日志，再由用户确认授权后打包/上传。
+- 旧产物 `D:/UserData/AeonsEnd/releases/preview-13-pages/`（803 文件，18:07 构建）早于当前手动选房主改造，仍含旧文案“独立静态站不提供联机”，**不能直接推送或当作 p2p 成品**。本地旧快照 `D:/UserData/AeonsEnd/publish13/main`（提交 `3d14d91`）与 `publish13/gh-pages`（提交 `f98f1a0`）同样是改造前快照，**不能直接推送**；需在当前源码冻结、校验、打包后重建快照。
 
 ## 5. 同址回滚工作流
 
@@ -104,4 +104,4 @@ npm run build:pages    # GitHub Pages 子路径：dist-pages
 
 - GitHub Pages 未上传、未部署，当前没有上线地址；`ckxwzs.github.io` 仅作为参数校验/本机模拟示例。未在真实 GitHub Pages HTTPS 页面与异地 Tailscale 房主之间跨机实测；未真实运行 `tailscale serve`，未验证真实证书/TLS/`wss://` 链路、Host 转发细节、Funnel 行为或平台缓存头。
 - `static` / `pages` 的私网连接仅在回环端口用保留 `Host`/`Origin` 与本机模拟目标测试；LAN/Tailscale 仅在回环模拟，未做真实局域网、Tailscale、真机跨机测试。发布/上传、素材分发授权与跨机验收仍需用户确认。
-- 旧文案清理：文档中“静态版不含联机代码/OnlineRoom 为空组件”“不发起联机连接”“独立静态站不提供联机”“私有代理与邀请属于另一工作包，不在本产物内”等均已过期，不再作为现状依据。源码消息表 `zh.ts`/`en.ts` 中仍保留未被界面引用的旧键 `menu.static.onlineNoticeTitle` / `menu.static.onlineNoticeBody`（内容仍写“仅提供单人与同屏模式，不连接本地或远程房间服务”），当前界面不渲染这两个键；待允许改源码时清理，避免后续误用。旧构建产物仍含旧文案/旧行为，发布前需重新构建。
+- 旧文案清理：文档中“静态版不含联机代码/OnlineRoom 为空组件”“不发起联机连接”“独立静态站不提供联机”“私有代理与邀请属于另一工作包，不在本产物内”等均已过期，不再作为现状依据。源码消息表 `zh.ts`/`en.ts` 中仍保留未被界面引用的旧键 `menu.static.onlineNoticeTitle` / `menu.static.onlineNoticeBody`（内容仍写“仅提供单人与同屏模式，不连接本地或远程房间服务”），当前界面不渲染这两个键；待允许改源码时清理，避免后续误用。旧构建产物（`releases/preview-13-pages`、`preview-13-static`、`preview-13`、`publish13/`）仍含旧文案/旧行为，不能作为新包直接推送。
