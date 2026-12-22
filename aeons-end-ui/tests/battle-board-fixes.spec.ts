@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,7 +25,7 @@ function clone<T>(value: T): T {
 }
 
 function localSave(id: string, mutate?: (game: GameState) => void) {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   game.currentTurn = player.id
   game.currentPhase = 'main'
@@ -47,7 +48,7 @@ function preparedOnlineState(
   const state = match.createMatch({
     mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard', expansions: ['aeons_end'],
   }, 9) as Record<string, any>
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   mutate?.(game)
   game.currentTurn = player.id

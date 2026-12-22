@@ -2015,19 +2015,19 @@ function resolvePendingDecision(
       const maxCost = effect.bonusOverLastSelection === undefined
         ? effect.maxCost
         : Math.max(0, (resolution.lastSelectedCardCost ?? 0) + effect.bonusOverLastSelection)
-      const selectedCost = getMarketCardCost(g, choice.pileIndex, effectPlayerId(g, resolution))
+      const selectedMarketCost = getMarketCardCost(g, choice.pileIndex, effectPlayerId(g, resolution))
       const activeCandidates = decision.candidates.filter(candidate => {
         const candidatePile = g.market.piles[candidate.pileIndex]
         return candidatePile?.cardId === candidate.cardId && candidatePile.remaining > 0 &&
           (!effect.cardType || getCard(candidate.cardId).type === effect.cardType) &&
-          (maxCost === undefined || getMarketCardCost(g, candidate.pileIndex, effectPlayerId(g, resolution)) <= maxCost)
+          (maxCost === undefined || getCard(candidate.cardId).cost <= maxCost)
       })
       const leastCost = activeCandidates.length > 0
         ? Math.min(...activeCandidates.map(candidate => getMarketCardCost(g, candidate.pileIndex, effectPlayerId(g, resolution))))
         : Number.POSITIVE_INFINITY
       if ((effect.cardType && getCard(choice.cardId).type !== effect.cardType) ||
-        (maxCost !== undefined && selectedCost > maxCost) ||
-        (effect.leastExpensive && selectedCost !== leastCost)) {
+        (maxCost !== undefined && getCard(choice.cardId).cost > maxCost) ||
+        (effect.leastExpensive && selectedMarketCost !== leastCost)) {
         restore()
         return [logMessage(g, 'The selected supply pile no longer matches this effect', 'log.decisionError.selectedSupplyPileNoLongerMatchesEffect')]
       }

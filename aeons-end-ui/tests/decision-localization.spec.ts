@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame, injectGameState } from './hidden-season-helpers'
 import { createTwoPlayerScenario, getCard, MAGES } from '../../aeons-end-engine/src/data'
 import { castSpell, createGame, resolveEffects } from '../../aeons-end-engine/src/engine'
 import type { CardEffect } from '../../aeons-end-engine/src/types'
 
-async function resumeChoice(page: Page, effects: CardEffect[], source?: string, legacy = false) {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+async function resumeChoice(page: Page, effects: CardEffect[], source?: string, legacy = false, direct = false) {
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   player.pulseTokens = 3
   game.currentTurn = player.id
@@ -13,6 +14,11 @@ async function resumeChoice(page: Page, effects: CardEffect[], source?: string, 
   if (legacy && game.pendingDecision?.kind === 'choose_token_amount') {
     delete game.pendingDecision.promptKey
     if (game.pendingDecision.summary) delete game.pendingDecision.summary.messageKey
+  }
+  if (direct) {
+    await page.goto('/?lang=zh')
+    await injectGameState(page, game, { phase: 'main', selectedPlayer: player.id })
+    return
   }
   await page.addInitScript(save => localStorage.setItem('aeons-end-saves-v3', JSON.stringify([save])),
     { game, id: 'decision', name: 'Decision fixture', phase: 'main', selectedPlayer: player.id })
@@ -29,7 +35,7 @@ test('a restored Aether decision keeps the actual token count', async ({ page })
 })
 
 test('simultaneous effects keep their sources and original labels after restore', async ({ page }) => {
-  const game = createGame(createTwoPlayerScenario(['stake', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['stake', 'brama'], 'rageborne'))
   const caster = game.players[0]!
   game.currentTurn = caster.id
   game.currentPhase = 'casting'
@@ -40,11 +46,8 @@ test('simultaneous effects keep their sources and original labels after restore'
   castSpell(game, caster.id, 4)
   const choice = game.pendingDecision
   if (choice?.kind !== 'choose_one') throw new Error('Expected simultaneous effects')
-  await page.addInitScript(save => localStorage.setItem('aeons-end-saves-v3', JSON.stringify([save])),
-    { game, id: 'sim', name: 'Simultaneous', phase: 'casting', selectedPlayer: caster.id })
   await page.goto('/?main-menu=1&lang=zh')
-  await page.getByRole('button', { name: /读取存档/ }).click()
-  await page.locator('.main-menu__save-load').click()
+  await injectGameState(page, game, { phase: 'casting', selectedPlayer: caster.id })
   await expect(page.getByText('裂隙 IV：获得 1 点知识', { exact: true })).toBeVisible()
   await expect(page.getByText('升级：能量：获得 1 点充能', { exact: true })).toBeVisible()
   await page.evaluate(async () => (await import('/src/i18n/index.ts')).setLocale('en'))
@@ -86,7 +89,7 @@ for (const legacy of [false, true]) {
   test(`Pulse damage updates with the selected amount (${legacy ? 'legacy' : 'localized'})`, async ({ page }) => {
     const spell = getCard('frostfire_maelstrom')
     const cast = spell.effects!.find(block => block.trigger.kind === 'on_cast')!
-    await resumeChoice(page, cast.effects, spell.id, legacy)
+    await resumeChoice(page, cast.effects, spell.id, legacy, true)
     await expect(page.getByText(legacy ? 'Choose how many Pulse tokens to lose' : '选择要失去的脉冲标记数量', { exact: true })).toBeVisible()
     const input = page.locator('.token-amount-choice input')
     for (const value of [0, 3]) {

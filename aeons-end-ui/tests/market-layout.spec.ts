@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test'
+import { createMultiPlayerScenario } from '../../aeons-end-engine/src/data'
+import { createVisibleGame, injectGameState } from './hidden-season-helpers'
 
 test('Market columns stay snug as card size follows the available board height', async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0 })
+  const scenario = createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 7)
+  const game = createVisibleGame(scenario, { includeTrinketDeck: true })
+  game.currentTurn = game.players[0]!.id
+  game.currentPhase = 'main'
   await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await injectGameState(page, game, { phase: 'main', selectedPlayer: game.players[0]!.id })
   await expect(page.locator('.turn-transition-shield')).toHaveCount(0)
   await expect(page.locator('.card-motion-shield')).toHaveCount(0)
   const inspect = () => page.evaluate(() => {

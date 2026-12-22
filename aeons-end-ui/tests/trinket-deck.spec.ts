@@ -1,46 +1,15 @@
 import { test, expect } from '@playwright/test'
+import { createMultiPlayerScenario, TRINKET_DECK_CARD_IDS } from '../../aeons-end-engine/src/data'
 import { selectMage, selectNemesis } from './helpers'
-
-async function resolveStartupInterrupts(page: import('@playwright/test').Page) {
-  let quietChecks = 0
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const flight = page.locator('.nemesis-draw-flight-scene')
-    if (await flight.count()) {
-      await expect(flight).toHaveCount(0, { timeout: 5000 })
-      quietChecks = 0
-      continue
-    }
-    const transition = page.locator('.turn-transition-shield')
-    if (await transition.isVisible().catch(() => false)) {
-      await expect(transition).toBeHidden({ timeout: 5000 })
-      quietChecks = 0
-      continue
-    }
-    const reveal = page.locator('.nemesis-draw-reveal-screen')
-    if (await reveal.isVisible().catch(() => false)) {
-      await reveal.click({ position: { x: 12, y: 12 } })
-      quietChecks = 0
-      continue
-    }
-    const next = page.getByRole('button', { name: /^(Continue|Resolve Card|Skip|Confirm|Attack .+|Gravehold)$/ }).first()
-    if (await next.isVisible().catch(() => false)) {
-      await next.click()
-      quietChecks = 0
-      continue
-    }
-    await page.waitForTimeout(100)
-    if (++quietChecks >= 3) return
-  }
-}
+import { createVisibleGame, injectGameState } from './hidden-season-helpers'
 
 test('the shared Trinket deck keeps unknown copies hidden and shows known copies in its viewer', async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0 })
+  const scenario = createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 7)
+  const game = createVisibleGame(scenario, { includeTrinketDeck: true })
+  game.currentTurn = game.players[0]!.id
+  game.currentPhase = 'main'
   await page.goto('/')
-  await selectMage(page, 1, 'jian')
-  await selectMage(page, 2, 'brama')
-  await selectNemesis(page, 'rageborne')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
+  await injectGameState(page, game, { phase: 'main', selectedPlayer: game.players[0]!.id })
 
   const deckPile = page.getByRole('button', { name: 'Open Trinket Deck' })
   await expect(deckPile).toBeVisible()
@@ -57,10 +26,10 @@ test('the shared Trinket deck keeps unknown copies hidden and shows known copies
   const stateField = page.locator('.debug-panel textarea')
   await page.getByRole('button', { name: 'Load Current', exact: true }).click()
   const debugState = JSON.parse(await stateField.inputValue())
-  const game = debugState.game
-  game.trinketDeck = ['clouded_trinket', 'golden_trinket']
-  game.trinketDeckRevealed = [true, false]
-  const player = game.players.find((candidate: { id: string }) => candidate.id === debugState.selectedPlayer)
+  const debugGame = debugState.game
+  debugGame.trinketDeck = ['clouded_trinket', 'golden_trinket']
+  debugGame.trinketDeckRevealed = [true, false]
+  const player = debugGame.players.find((candidate: { id: string }) => candidate.id === debugState.selectedPlayer)
   const breach = player.breaches.find((candidate: { present?: boolean }) => candidate.present !== false)
   breach.opened = true
   breach.prepSpells = ['spark']
@@ -91,4 +60,40 @@ test('the shared Trinket deck keeps unknown copies hidden and shows known copies
   await expect(page.locator('.pile-modal .pile-unknown-card')).toHaveCount(1)
   await expect(page.locator('.pile-modal img[alt="Clouded Trinket"]')).toHaveCount(1)
   await expect(page.locator('.pile-modal img[alt="Trinket deck card back"]')).toHaveCount(1)
+})
+
+test('a normal Season 1 new game hides the Trinket deck pile and stores no Wave 9 Trinket cards or instances', async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await selectMage(page, 1, 'jian')
+  await selectMage(page, 2, 'brama')
+  await selectNemesis(page, 'rageborne')
+  await page.getByRole('button', { name: 'Start Game' }).click()
+  await page.locator('.phase').waitFor({ timeout: 15000 })
+  await page.waitForFunction(() =>
+    JSON.parse(localStorage.getItem('aeons-end-saves-v3') || '[]').length > 0, null, { timeout: 15000 })
+
+  await expect(page.locator('.trinket-deck-pile')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open Trinket Deck' })).toHaveCount(0)
+
+  const snapshot = await page.evaluate(async () => {
+    const { state } = (await import('/src/game/useGame.ts')).useGame()
+    const game = state.game!
+    return {
+      includeTrinketDeck: game.scenario.includeTrinketDeck,
+      trinketDeck: game.trinketDeck ?? [],
+      trinketDeckInstanceIds: game.trinketDeckInstanceIds ?? [],
+      cardInstanceCardIds: Object.values(game.cardInstanceStates ?? {}).map(entry => entry.cardId),
+      savedText: localStorage.getItem('aeons-end-saves-v3') ?? '',
+    }
+  })
+  expect(snapshot.includeTrinketDeck).toBe(false)
+  expect(snapshot.trinketDeck).toEqual([])
+  expect(snapshot.trinketDeckInstanceIds).toEqual([])
+  const trinketIds = new Set<string>(TRINKET_DECK_CARD_IDS)
+  expect(snapshot.cardInstanceCardIds.some(cardId => trinketIds.has(cardId))).toBe(false)
+  expect(snapshot.savedText).not.toContain('clouded_trinket')
+  expect(snapshot.savedText).not.toContain('_trinket')
 })

@@ -19,6 +19,7 @@ export interface BattleBoardAdapter {
   openPile?(pile: 'deck' | 'discard' | 'specific_deck' | 'player_cards_in_play'): void
   openTrinketDeck?(): void
   trinketDeckCount?(): number
+  trinketDeckEnabled?(): boolean
   toggleBoardCard?(ownerId: string, zone: string, index: number, cardId: string): void
   requestEndTurn?(): void
   playAllGems?(): void

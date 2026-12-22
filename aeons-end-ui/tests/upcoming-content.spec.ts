@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALL_MARKET_CARDS, MAGES, NEMESES } from '../../aeons-end-engine/src/data'
+import { VISIBLE_MAGES, VISIBLE_NEMESES } from '../src/game/content-visibility'
 import { displayMageName } from '../src/game/display-name'
 import { UPCOMING_CONTENT } from '../src/game/upcoming-content'
 import {
@@ -11,9 +12,9 @@ import {
 
 const REPORT_COUNTS = {
   mage: 82,
-  nemesis: 61,
+  nemesis: 59,
   expansion: 23,
-  total: 166,
+  total: 164,
 } as const
 
 function entriesByType(type: 'mage' | 'nemesis' | 'expansion') {
@@ -53,8 +54,8 @@ test('upcoming content data matches the gap report and is not in engine selectio
 })
 
 test('content roadmap maps the full Wiki roster to implemented catalogues', () => {
-  expect(ROADMAP_SEASONS.map(season => season.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'digital'])
-  expect(ROADMAP_TOTALS).toEqual({ seasons: 10, boxes: 30, mages: 104, nemeses: 73, availableMages: 22, availableNemeses: 12 })
+  expect(ROADMAP_SEASONS.map(season => season.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', 'digital'])
+  expect(ROADMAP_TOTALS).toEqual({ seasons: 9, boxes: 27, mages: 94, nemeses: 66, availableMages: 12, availableNemeses: 7 })
   for (const box of ROADMAP_BOXES) {
     for (const mage of box.mages) if (mage.mageId) expect(MAGES[mage.mageId]).toBeTruthy()
     for (const nemesis of box.nemeses) if (nemesis.nemesisId) expect(NEMESES[nemesis.nemesisId]).toBeTruthy()
@@ -68,11 +69,15 @@ test('content roadmap maps the full Wiki roster to implemented catalogues', () =
   })
   expect(roadmapBoxStats(ROADMAP_BOXES.find(box => box.id === 'the_depths')!).status).toBe('available')
   expect(roadmapBoxStats(ROADMAP_BOXES.find(box => box.id === 'the_nameless')!).status).toBe('available')
-  expect(roadmapBoxStats(ROADMAP_BOXES.find(box => box.id === 'the_surface')!).status).toBe('partial')
+  expect(ROADMAP_SEASONS.some(season => season.id === '9')).toBe(false)
+  expect(ROADMAP_BOXES.some(box => ['beyond_the_breach', 'the_surface', 'the_returned'].includes(box.id))).toBe(false)
+  expect(UPCOMING_CONTENT.some(entry => ['Wayward Reflection', 'Rampaging Vin'].includes(entry.englishName))).toBe(false)
 })
 
 test('main menu entry opens the season-grouped Coming Soon overview with wiki counts and closes', async ({ page }) => {
   await page.goto('/?main-menu=1&lang=en')
+  await expect(page.locator('.main-menu__eyebrow')).toHaveText('THE VOID')
+  await expect(page.locator('body')).not.toContainText('Beyond the Breach')
 
   const trigger = page.locator('[data-upcoming-open]')
   await expect(trigger).toBeVisible()
@@ -82,13 +87,19 @@ test('main menu entry opens the season-grouped Coming Soon overview with wiki co
   const dialog = page.locator('dialog[data-upcoming-dialog]')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { name: 'Coming Soon', exact: true })).toBeVisible()
+  await expect(dialog.locator('.upcoming-content-dialog__subtitle')).toContainText('Boxes, Mages and Nemeses')
+  await expect(dialog.locator('.upcoming-content-dialog__subtitle')).not.toContainText('Season 9')
+  await expect(dialog).not.toContainText('Beyond the Breach')
+  await expect(dialog).not.toContainText('The Surface')
+  await expect(dialog).not.toContainText('The Returned')
   await expect(dialog.locator('[data-upcoming-summary]')).toHaveText(
-    '10 seasons · 30 boxes · Mages 104 (22 available) · Nemeses 73 (12 available)',
+    '9 seasons · 27 boxes · Mages 94 (12 available) · Nemeses 66 (7 available)',
   )
-  await expect(dialog.locator('[data-upcoming-season]')).toHaveCount(10)
-  await expect(dialog.locator('[data-upcoming-box]')).toHaveCount(30)
+  await expect(dialog.locator('[data-upcoming-season]')).toHaveCount(9)
+  await expect(dialog.locator('[data-upcoming-box]')).toHaveCount(27)
+  await expect(dialog.locator('[data-upcoming-season="9"]')).toHaveCount(0)
   await expect(dialog.locator('img')).toHaveCount(0)
-  await expect(dialog.locator('.upcoming-content-item')).toHaveCount(177)
+  await expect(dialog.locator('.upcoming-content-item')).toHaveCount(160)
 
   const core = dialog.locator('[data-upcoming-box="aeons_end"]')
   await expect(core).toHaveAttribute('data-upcoming-status', 'available')
@@ -134,10 +145,9 @@ test('main menu entry opens the season-grouped Coming Soon overview with wiki co
   await expect(buried).toContainText('This box lists no Mages or Nemeses.')
   await expect(buried).toContainText('Supply sets 22')
 
-  const surface = dialog.locator('[data-upcoming-box="the_surface"]')
-  await expect(surface).toHaveAttribute('data-upcoming-status', 'partial')
-  await expect(surface).toContainText('Mages 2/2')
-  await expect(surface).toContainText('Nemeses 1/1')
+  await expect(dialog.locator('[data-upcoming-box="the_surface"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-upcoming-box="beyond_the_breach"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-upcoming-box="the_returned"]')).toHaveCount(0)
 
   const promo = dialog.locator('[data-upcoming-box="promo"]')
   await expect(promo).toContainText('Promo')
@@ -187,15 +197,15 @@ for (const locale of ['en', 'zh'] as const) {
     await page.goto(`/?lang=${locale}`)
 
     const mageLabels = await readPicker(page, locale, 'mage')
-    expect(mageLabels).toHaveLength(22)
+    expect(mageLabels).toHaveLength(12)
     const nemesisLabels = await readPicker(page, locale, 'nemesis')
-    expect(nemesisLabels).toHaveLength(12)
+    expect(nemesisLabels).toHaveLength(7)
 
     if (locale === 'en') {
-      const expectedMageLabels = Object.values(MAGES)
+      const expectedMageLabels = VISIBLE_MAGES
         .map(mage => `Choose ${displayMageName(mage.type)} Mage`)
         .sort()
-      const expectedNemesisLabels = Object.values(NEMESES)
+      const expectedNemesisLabels = VISIBLE_NEMESES
         .map(nemesis => `Choose ${nemesis.name ?? displayMageName(nemesis.type)} Nemesis`)
         .sort()
       expect([...mageLabels].sort()).toEqual(expectedMageLabels)
@@ -211,6 +221,8 @@ test('Coming Soon panel switches between English and Chinese', async ({ page }) 
   await expect(settings).toBeVisible()
   await settings.getByLabel('Language', { exact: true }).selectOption('zh')
   await page.getByRole('button', { name: '游戏设置', exact: true }).click()
+  await expect(page.locator('.main-menu__eyebrow')).toHaveText('虚空')
+  await expect(page.locator('body')).not.toContainText('穿越裂隙')
 
   const trigger = page.locator('[data-upcoming-open]')
   await expect(trigger).toContainText('敬请期待')
@@ -218,8 +230,12 @@ test('Coming Soon panel switches between English and Chinese', async ({ page }) 
   const dialog = page.locator('dialog[data-upcoming-dialog]')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { name: '敬请期待', exact: true })).toBeVisible()
+  await expect(dialog.locator('.upcoming-content-dialog__subtitle')).toContainText('汇总各赛季及数字版')
+  await expect(dialog.locator('.upcoming-content-dialog__subtitle')).not.toContainText('第 1 季至第 9 季')
+  await expect(dialog).not.toContainText('裂隙之外')
+  await expect(dialog).not.toContainText('穿越裂隙')
   await expect(dialog.locator('[data-upcoming-summary]')).toHaveText(
-    '10 个赛季/分类 · 30 个盒/扩展 · 法师 104（已收录 22）· 天罚 73（已收录 12）',
+    '9 个赛季/分类 · 27 个盒/扩展 · 法师 94（已收录 12）· 天罚 66（已收录 7）',
   )
   await expect(dialog.locator('[data-upcoming-season="1"]')).toContainText('第 1 季')
   const depths = dialog.locator('[data-upcoming-box="the_depths"]')

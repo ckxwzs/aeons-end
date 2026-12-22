@@ -1,19 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { selectMage, selectNemesis } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 test('Inco buys the revealed Firethorn by clicking its pile', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-    .getByRole('tab', { name: 'Wave 9' }).click()
-  await selectMage(page, 1, 'inco')
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — Second Player' })
-    .getByRole('tab', { name: 'Wave 1' }).click()
-  await selectMage(page, 2, 'jian')
-  await selectNemesis(page, 'rageborne')
-  await page.evaluate(() => { Math.random = () => 0 })
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['inco', 'jian'])
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
@@ -46,18 +35,7 @@ test('Inco buys the revealed Firethorn by clicking its pile', async ({ page }) =
 })
 
 test('Inco reveals each player Deck and Discard Pile, including a skip-only empty choice', async ({ page }) => {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-    .getByRole('tab', { name: 'Wave 9' }).click()
-  await selectMage(page, 1, 'inco')
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — Second Player' })
-    .getByRole('tab', { name: 'Wave 1' }).click()
-  await selectMage(page, 2, 'jian')
-  await selectNemesis(page, 'rageborne')
-  await page.evaluate(() => { Math.random = () => 0 })
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['inco', 'jian'])
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')

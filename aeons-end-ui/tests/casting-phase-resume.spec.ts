@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { resumeLatestSave, selectMage } from './helpers'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame } from '../../aeons-end-engine/src/engine'
 
 function castingSave(name: string, withPreppedSpell = false) {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama']))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama']))
   const activePlayer = game.players[0]!
   game.currentTurn = activePlayer.id
   game.currentPhase = 'casting'

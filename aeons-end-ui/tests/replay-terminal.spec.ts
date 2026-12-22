@@ -64,7 +64,7 @@ test('defeat replay seeks via slider drag and keyboard, shows terminal result on
   test.setTimeout(60_000)
   const replay = buildDefeatReplay()
 
-  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.addInitScript(() => { Math.random = () => 3e-10 })
   await page.goto('/?lang=en')
   await selectMage(page, 1, 'jian')
   await selectMage(page, 2, 'brama')

@@ -124,7 +124,11 @@ export function getPrepSpellLimit(player: PlayerState, breachIndex: number): num
   const turnEffects = getPlayerTurnEffects(player)
   const breach = player.breaches.find(item => item.index === breachIndex)
   const permanentLimit = 1 + Math.max(0, breach?.prepSpellLimitBonus ?? 0)
-  const turnLimit = turnEffects.prepSpellLimitByBreach?.[breachIndex] ?? turnEffects.prepSpellLimit
+  const breachLimit = turnEffects.prepSpellLimitByBreach?.[breachIndex]
+  const rawTurnLimit = breachLimit ?? turnEffects.prepSpellLimit
+  const openedOnly = turnEffects.prepSpellLimitOpenedOnlyByBreach?.[breachIndex] ??
+    (breachLimit === undefined ? turnEffects.prepSpellLimitOpenedOnly ?? false : false)
+  const turnLimit = openedOnly && breach?.opened !== true ? 1 : rawTurnLimit
   return turnLimit === 'unlimited' ? Number.POSITIVE_INFINITY : Math.max(permanentLimit, turnLimit)
 }
 

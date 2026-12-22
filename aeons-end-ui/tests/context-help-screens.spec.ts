@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { createVisibleGame, injectGameState } from './hidden-season-helpers'
 import { createTwoPlayerScenario, getCard } from '../../aeons-end-engine/src/data'
 import { createGame, getPlayerCardInstanceZone, resolveEffects } from '../../aeons-end-engine/src/engine'
 import type { CardEffect, GameState } from '../../aeons-end-engine/src/types'
@@ -12,7 +13,7 @@ type DecisionFixture = {
 }
 
 function decisionFixture(id: string, build: (game: GameState) => void): DecisionFixture {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   game.currentTurn = player.id
   game.currentPhase = 'main'
@@ -90,14 +91,25 @@ async function openDecisionFixture(page: Page, fixture: DecisionFixture): Promis
   })).toBe(fixture.game.pendingDecision!.id)
 }
 
+async function openDecisionFixtureDirect(page: Page, fixture: DecisionFixture): Promise<void> {
+  await page.goto('/?lang=zh')
+  await injectGameState(page, fixture.game, { phase: fixture.phase, selectedPlayer: fixture.selectedPlayer })
+  await expect.poll(async () => page.evaluate(async () => {
+    const { useGame } = await import('/src/game/useGame.ts')
+    return useGame().state.game?.pendingDecision?.id ?? null
+  })).toBe(fixture.game.pendingDecision!.id)
+}
+
 async function captureDecisionHelp(
   page: Page,
   testInfo: TestInfo,
   fixture: DecisionFixture,
   expected: { zh: string; en: string },
   name: string,
+  direct = false,
 ): Promise<void> {
-  await openDecisionFixture(page, fixture)
+  if (direct) await openDecisionFixtureDirect(page, fixture)
+  else await openDecisionFixture(page, fixture)
   await page.keyboard.press('F1')
   const help = page.locator('.context-help')
   await expect(help).toBeVisible()
@@ -157,11 +169,11 @@ test('context help explains the Pulse token amount choice with the current token
   await captureDecisionHelp(page, testInfo, threeTokens, {
     zh: '选择 0 到 3 之间的整数个脉冲标记（现有 3 个），选 0 即不消耗，如有确认按钮再点击确认。',
     en: 'Choose a whole number of Pulse tokens from 0 to 3 (3 available); choosing 0 spends none. Confirm if prompted.',
-  }, 'choose-token-amount-3')
+  }, 'choose-token-amount-3', true)
   await captureDecisionHelp(page, testInfo, fiveTokens, {
     zh: '选择 0 到 5 之间的整数个脉冲标记（现有 5 个），选 0 即不消耗，如有确认按钮再点击确认。',
     en: 'Choose a whole number of Pulse tokens from 0 to 5 (5 available); choosing 0 spends none. Confirm if prompted.',
-  }, 'choose-token-amount-5')
+  }, 'choose-token-amount-5', true)
 })
 
 test('context help explains destroy-card selection and changes between optional and required choices', async ({ page }, testInfo) => {

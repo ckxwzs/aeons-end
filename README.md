@@ -1,4 +1,4 @@
-# 末日决战 · Aeon's End — Preview 13
+# 末日决战 · Aeon's End — Preview 15
 
 非官方桌游网页版，基于 [gcwoody/aeons-end-project](https://github.com/gcwoody/aeons-end-project/tree/friend-preview) 的本地改造。游戏及美术权利归各自权利人所有。
 
@@ -19,7 +19,7 @@ tailscale serve --bg http://127.0.0.1:5198
 
 - `--pages-origin` 只接受单个精确的 `https://<user>.github.io` Origin（不带路径、端口或末尾 `/`），必须与 `--tailscale-host` 同时使用。
 - 反向代理必须保留原始 `Host` 头，否则 `/ws` 升级会被拒绝。
-- 构建版本与联机版本握手保持 `preview-13`；非回环连接缺少或不匹配 `clientVersion` 会返回 `VERSION_MISMATCH`。
+- 构建版本与联机版本握手为 `preview-15`；非回环连接缺少或不匹配 `clientVersion` 会返回 `VERSION_MISMATCH`。客户端与服务器版本不一致时，请将所有设备一起更新到同一版本包后再连接；已打开的旧页面需刷新到 `Preview 15`。
 - 局域网私网入口使用 `--lan-host <私网地址>`；上述私网入口仅完成回环模拟测试，真实局域网、Tailscale 与真机跨机尚未验证。
 - 本机单机/同屏无需上述参数，直接运行 `node launcher/launch.cjs` 即可。参数与限制详见 [启动器说明](launcher/README.md)。
 
@@ -52,3 +52,5 @@ npm --prefix aeons-end-ui run verify:pages
 ```
 
 将 `aeons-end-ui/dist-pages/` 的内容（包括 `.nojekyll`）发布到 `gh-pages` 根目录。图片及缩略图随此快照提供；素材工具和开发约定见 [开发指南](dev-guide.md) 与 [静态发布说明](documents/static-release.md)。
+
+第三方依赖许可声明（Vue 与 ws 的 MIT 许可原文）位于 `aeons-end-ui/public/THIRD-PARTY-NOTICES.txt` 与 `aeons-end-ui/public/licenses/`，Vite 构建时会自动复制到 `dist/`、`dist-static/`、`dist-pages/` 根目录并随三套发布包、静态 ZIP 与 Pages 分发；房主包同时保留 `aeons-end-server/node_modules/ws/LICENSE`。

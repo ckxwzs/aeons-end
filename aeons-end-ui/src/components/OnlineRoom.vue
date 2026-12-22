@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
 import { MAGES, marketTemplateMissingSlots } from '@engine/data'
 import { resolvePublicOrigin, useOnlineRoom } from '../game/useOnlineRoom'
+import { displayGameVersion } from '../game/static-release'
 import { parseTrustedOnlineTarget, type TrustedOnlineTarget, type TrustedTargetError } from '../game/online-target'
 import {
   ALL_ONLINE_BOX_IDS,
@@ -415,7 +416,7 @@ watch(snapshot, value => {
         aria-live="polite"
       >{{ t(statusKey) }}</p>
       <p class="online-room__meta" data-online-version-label>
-        {{ t('online.version', { version: gameVersion }) }}
+        {{ t('online.version', { version: displayGameVersion(gameVersion) }) }}
       </p>
       <p v-if="isStaticMode" class="online-room__notice" role="status" data-online-static-notice>
         {{ t('online.staticNotice') }}

@@ -72,6 +72,7 @@ const handIncreaseTimers = new Map<string, ReturnType<typeof setTimeout>>()
 const chargeIncrease = ref<Record<string, number>>({})
 const chargeIncreaseTimers = new Map<string, ReturnType<typeof setTimeout>>()
 let imageWarmupTimer: ReturnType<typeof setTimeout> | null = null
+const trinketDeckEnabled = computed(() => state.game?.scenario?.includeTrinketDeck !== false)
 const trinketDeckCards = computed(() => state.game ? getTrinketDeckCards(state.game) : [])
 const trinketDeckTopCardKnown = computed(() => state.game ? isTrinketDeckCardRevealed(state.game, 0) : false)
 
@@ -268,6 +269,7 @@ const specificDeckCount = computed(() => state.cardPileDisplayOverrides[
 const trinketDeckCount = computed(() =>
   state.cardPileDisplayOverrides['nemesis:trinket_deck']?.count ?? trinketDeckCards.value.length,
 )
+const showTrinketDeckPile = computed(() => trinketDeckEnabled.value || trinketDeckCount.value > 0)
 const pendingBoardDiscardArrival = computed(() =>
   state.discardPileDisplayOverrides[player.value.id]?.boardArrival ?? null)
 const eligibleRecallActions = computed(() => getRecallActionsForPlayer(player.value.id))
@@ -1445,6 +1447,7 @@ function finishPlayerTurnArrival(event: AnimationEvent) {
       @confirm-divided-damage="confirmDividedDamageAllocation"
     />
     <button
+      v-if="showTrinketDeckPile"
       class="trinket-deck-pile"
       type="button"
       :aria-label="t('piles.openTrinket')"

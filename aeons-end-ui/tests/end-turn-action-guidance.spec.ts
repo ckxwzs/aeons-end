@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { selectMage, selectNemesis } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 async function startGame(page: Page): Promise<void> {
   await page.goto('/')
@@ -75,7 +76,7 @@ test('End Turn names and points to a remaining action in another Mage area', asy
 })
 
 test('End Turn is blocked while Genesis Emerald waits for card selection', async ({ page }) => {
-  await startGame(page)
+  await startGameWithMages(page, ['inco', 'brama'])
   await applyDebugState(page, state => {
     const player = state.game.players[0]
     state.selectedPlayer = player.id

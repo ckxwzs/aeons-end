@@ -5,6 +5,7 @@ import {
   GAME_VERSION,
   applyStaticReleaseUpdate,
   checkForStaticRelease,
+  displayGameVersion,
   latestRelease,
   releaseCheckState,
 } from '../game/static-release'
@@ -37,7 +38,7 @@ const checkMessage = computed(() => {
       return t('menu.static.upToDate')
     case 'available':
       return availableRelease.value
-        ? t('menu.static.updateAvailable', { version: availableRelease.value.version })
+        ? t('menu.static.updateAvailable', { version: displayGameVersion(availableRelease.value.version) })
         : ''
     case 'error':
       return t('menu.static.checkFailed')
@@ -92,14 +93,14 @@ onMounted(() => {
 <template>
   <div class="static-release">
     <div v-if="showUpdateNotice && availableRelease" class="static-release__notice" role="status" data-static-update-notice>
-      <span>{{ t('menu.static.updateNotice', { version: availableRelease.version }) }}</span>
+      <span>{{ t('menu.static.updateNotice', { version: displayGameVersion(availableRelease.version) }) }}</span>
       <div class="static-release__notice-actions">
         <button
           class="btn primary small"
           type="button"
           data-static-update-apply
           @click="openConfirm(availableRelease.version)"
-        >{{ t('menu.static.updateAction', { version: availableRelease.version }) }}</button>
+        >{{ t('menu.static.updateAction', { version: displayGameVersion(availableRelease.version) }) }}</button>
         <button class="btn small" type="button" data-static-update-later @click="dismissUpdate">
           {{ t('menu.static.updateLater') }}
         </button>
@@ -107,7 +108,7 @@ onMounted(() => {
     </div>
 
     <button class="main-menu__text-button static-release__trigger" type="button" data-static-version-open @click="openVersionDialog">
-      {{ t('menu.static.versionLabel') }} · {{ GAME_VERSION }}
+      {{ t('menu.static.versionLabel') }} · {{ displayGameVersion(GAME_VERSION) }}
     </button>
 
     <dialog
@@ -130,7 +131,7 @@ onMounted(() => {
         <div class="main-menu__version-card">
           <div>
             <span class="main-menu__meta-label">{{ t('menu.static.currentVersion') }}</span>
-            <strong data-static-current-version>{{ GAME_VERSION }}</strong>
+            <strong data-static-current-version :data-version-id="GAME_VERSION">{{ displayGameVersion(GAME_VERSION) }}</strong>
           </div>
           <span class="main-menu__preview-badge">{{ t('menu.preview') }}</span>
         </div>
@@ -148,9 +149,9 @@ onMounted(() => {
         </div>
 
         <div v-if="availableRelease" class="static-release__available" data-static-release-available>
-          <p>{{ t('menu.static.updateNotice', { version: availableRelease.version }) }}</p>
+          <p>{{ t('menu.static.updateNotice', { version: displayGameVersion(availableRelease.version) }) }}</p>
           <button class="btn primary" type="button" data-static-update-apply-dialog @click="openConfirm(availableRelease.version)">
-            {{ t('menu.static.updateAction', { version: availableRelease.version }) }}
+            {{ t('menu.static.updateAction', { version: displayGameVersion(availableRelease.version) }) }}
           </button>
         </div>
 
@@ -163,20 +164,20 @@ onMounted(() => {
           </ul>
         </section>
 
-        <p class="main-menu__release-footnote">{{ t('menu.static.footnote', { version: GAME_VERSION }) }}</p>
+        <p class="main-menu__release-footnote">{{ t('menu.static.footnote', { version: displayGameVersion(GAME_VERSION) }) }}</p>
       </div>
     </dialog>
 
     <dialog
       ref="confirmDialog"
       class="static-release-dialog static-release-dialog--confirm"
-      :aria-label="t('menu.static.updateConfirmTitle', { version: pendingVersion ?? '' })"
+      :aria-label="t('menu.static.updateConfirmTitle', { version: pendingVersion ? displayGameVersion(pendingVersion) : '' })"
       data-static-update-confirm
       @cancel.prevent="closeConfirm"
       @click="onBackdropClick($event, confirmDialog)"
     >
       <div class="static-release-dialog__inner">
-        <h2>{{ t('menu.static.updateConfirmTitle', { version: pendingVersion ?? '' }) }}</h2>
+        <h2>{{ t('menu.static.updateConfirmTitle', { version: pendingVersion ? displayGameVersion(pendingVersion) : '' }) }}</h2>
         <p class="static-release-dialog__copy">{{ t('menu.static.updateConfirmBody') }}</p>
         <div class="overlay-actions">
           <button class="btn" type="button" data-static-update-cancel @click="closeConfirm">{{ t('menu.static.updateCancel') }}</button>

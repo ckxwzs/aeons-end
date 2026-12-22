@@ -74,13 +74,14 @@ async function runScenario(browser) {
 
   const versionButton = page.locator('[data-static-version-open]')
   expect(await versionButton.isVisible(), 'version trigger missing')
-  expect((await versionButton.textContent() ?? '').includes('preview-13'), 'version text missing preview-13')
+  expect((await versionButton.textContent() ?? '').includes('Preview 15'), 'version text missing Preview 15')
   expect(await page.locator('[data-static-update-notice]').count() === 0, 'unexpected update notice on current version')
-  record('版本信息显示 preview-13', true)
+  record('版本信息显示 Preview 15', true)
 
   await versionButton.click()
   await page.waitForSelector('dialog[data-static-version-dialog][open]')
-  expect((await page.locator('[data-static-current-version]').textContent() ?? '').trim() === 'preview-13', 'current version mismatch')
+  expect((await page.locator('[data-static-current-version]').textContent() ?? '').trim() === 'Preview 15', 'current version label mismatch')
+  expect(await page.locator('[data-static-current-version]').getAttribute('data-version-id') === 'preview-15', 'current version id mismatch')
   await page.locator('[data-static-check-update]').click()
   await page.waitForFunction(() => document.querySelector('[data-static-update-status]')?.textContent?.includes('最新'))
   record('版本面板检查更新（同源 version.json）', true)
@@ -186,11 +187,11 @@ async function runScenario(browser) {
   await page.route('**/version.json*', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ version: 'preview-14', mode: 'static', builtAt: new Date().toISOString(), notesZh: ['静态更新演练'], notes: ['Static update drill'] }),
+    body: JSON.stringify({ version: 'preview-16', mode: 'static', builtAt: new Date().toISOString(), notesZh: ['静态更新演练'], notes: ['Static update drill'] }),
   }))
   await page.waitForTimeout(500)
   const urlDuringMatch = page.url()
-  expect(!urlDuringMatch.includes('v=preview-14'), 'page reloaded during active match')
+  expect(!urlDuringMatch.includes('v=preview-16'), 'page reloaded during active match')
   expect(await page.locator('[data-static-update-notice]').count() === 0, 'update notice appeared during match')
   expect(requests.filter(item => item.url.includes('/version.json')).length === versionRequestsBefore, 'version checked during match')
   record('对局中不检查也不强刷', true)
@@ -202,26 +203,27 @@ async function runScenario(browser) {
   await page.locator('.main-menu').waitFor()
   const notice = page.locator('[data-static-update-notice]')
   await notice.waitFor()
-  expect((await notice.textContent() ?? '').includes('preview-14'), 'update notice does not mention preview-14')
+  expect((await notice.textContent() ?? '').includes('Preview 16'), 'update notice does not mention Preview 16')
   record('回主菜单提示可用新版本', true)
 
   await notice.locator('[data-static-update-apply]').click()
   const confirm = page.locator('dialog[data-static-update-confirm][open]')
   await confirm.waitFor()
-  expect((await confirm.textContent() ?? '').includes('preview-14'), 'confirm dialog missing target version')
+  expect((await confirm.textContent() ?? '').includes('Preview 16'), 'confirm dialog missing target version')
   await confirm.locator('[data-static-update-cancel]').click()
   await page.waitForFunction(() => !document.querySelector('dialog[data-static-update-confirm]')?.hasAttribute('open'))
   record('更新需用户确认（可取消）', true)
 
   await notice.locator('[data-static-update-apply]').click()
   await page.locator('dialog[data-static-update-confirm][open] [data-static-update-confirm-apply]').click()
-  await page.waitForURL(url => url.searchParams.get('v') === 'preview-14', { timeout: 15000 })
+  await page.waitForURL(url => url.searchParams.get('v') === 'preview-16', { timeout: 15000 })
   await page.locator('.main-menu').waitFor()
   record('确认更新后带版本参数重载', true, page.url())
 
   await page.locator('[data-static-version-open]').click()
   await page.waitForSelector('dialog[data-static-version-dialog][open]')
-  expect((await page.locator('[data-static-current-version]').textContent() ?? '').trim() === 'preview-13', 'current version changed unexpectedly')
+  expect((await page.locator('[data-static-current-version]').textContent() ?? '').trim() === 'Preview 15', 'current version changed unexpectedly')
+  expect(await page.locator('[data-static-current-version]').getAttribute('data-version-id') === 'preview-15', 'current version id changed unexpectedly')
   await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: '读取存档' }).click()
@@ -256,16 +258,16 @@ async function runScenario(browser) {
   await page.route('**/version.json*', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ version: 'preview-12', mode: 'static', builtAt: new Date().toISOString(), notesZh: ['同址回滚演练'], notes: ['Rollback drill'] }),
+    body: JSON.stringify({ version: 'preview-14', mode: 'static', builtAt: new Date().toISOString(), notesZh: ['同址回滚演练'], notes: ['Rollback drill'] }),
   }))
   await page.reload({ waitUntil: 'networkidle' })
   await page.locator('.main-menu').waitFor()
   const rollbackNotice = page.locator('[data-static-update-notice]')
   await rollbackNotice.waitFor()
-  expect((await rollbackNotice.textContent() ?? '').includes('preview-12'), 'rollback notice missing preview-12')
+  expect((await rollbackNotice.textContent() ?? '').includes('Preview 14'), 'rollback notice missing Preview 14')
   await rollbackNotice.locator('[data-static-update-apply]').click()
   await page.locator('dialog[data-static-update-confirm][open] [data-static-update-confirm-apply]').click()
-  await page.waitForURL(url => url.searchParams.get('v') === 'preview-12', { timeout: 15000 })
+  await page.waitForURL(url => url.searchParams.get('v') === 'preview-14', { timeout: 15000 })
   await page.locator('.main-menu').waitFor()
   await page.getByRole('button', { name: '读取存档' }).click()
   await page.locator('.main-menu__save-card').first().waitFor()
@@ -382,7 +384,7 @@ try {
   browser = await chromium.launch({ executablePath, headless: true })
   await runScenario(browser)
   await runMobileScenario(browser)
-  gameServer = await startLoopbackGameServer('preview-13')
+  gameServer = await startLoopbackGameServer('preview-15')
   await runPrivateOnlineScenario(browser, gameServer.port)
 } catch (error) {
   record('运行时验证中断', false, error?.stack ?? String(error))

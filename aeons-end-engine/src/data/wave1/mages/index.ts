@@ -150,7 +150,7 @@ export function createMages(makeBreach: BreachFactory): Record<string, MageDef> 
     abilityReturnView: 'active_turn_player',
     abilityEffects: [
       { kind: 'return_cards_to_hand', source: 'discard', amount: 3 },
-      { kind: 'set_prep_limit', amount: 2 },
+      { kind: 'set_prep_limit', amount: 2, openedOnly: true },
     ],
     hp: 10,
     chargeThreshold: 5,
@@ -169,7 +169,7 @@ export function createMages(makeBreach: BreachFactory): Record<string, MageDef> 
     type: 'lash',
     abilityName: 'Quicken Thought',
     abilityTrigger: { kind: 'main_phase', scope: 'any_player' },
-    abilityEffects: [{ kind: 'shuffle_turn_order_card', damage: 1 }],
+    abilityEffects: [{ kind: 'shuffle_turn_order_card', damage: 1, excludeWild: true }],
     hp: 10,
     chargeThreshold: 5,
     startHand: ['quartz_shard', 'crystal', 'crystal', 'crystal', 'spark'],

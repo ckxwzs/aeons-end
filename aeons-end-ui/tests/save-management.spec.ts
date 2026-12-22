@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame } from '../../aeons-end-engine/src/engine'
 import { openSavedGames } from './helpers'
 
-const gameFixture = createGame(createTwoPlayerScenario(['jian', 'brama']))
+const gameFixture = createVisibleGame(createTwoPlayerScenario(['jian', 'brama']))
 gameFixture.currentTurn = gameFixture.players[0]!.id
 gameFixture.currentPhase = 'main'
 

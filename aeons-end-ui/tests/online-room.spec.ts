@@ -36,7 +36,7 @@ test.beforeAll(async () => {
   handle = await startServer({
     port: 0,
     ...match,
-    createMatch: (config: unknown) => match.createMatch(config, 111),
+    createMatch: (config: unknown) => match.createMatch(config, 8),
   })
 })
 

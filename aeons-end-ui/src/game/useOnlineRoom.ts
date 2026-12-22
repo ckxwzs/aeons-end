@@ -138,7 +138,7 @@ interface QueuedAct {
   resolve: (ok: boolean) => void
 }
 
-export const GAME_VERSION = import.meta.env.VITE_GAME_VERSION || 'preview-13'
+export const GAME_VERSION = import.meta.env.VITE_GAME_VERSION || 'preview-15'
 export const GAME_VERSION_SOURCE = 'build' as const
 
 const IS_STATIC_BUILD = import.meta.env.MODE === 'static' || import.meta.env.MODE === 'pages'

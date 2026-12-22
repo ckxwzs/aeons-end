@@ -70,7 +70,7 @@ export function ensureUiBuilds() {
   }
 }
 
-export async function startLoopbackGameServer(version = 'preview-13') {
+export async function startLoopbackGameServer(version = 'preview-15') {
   const handle = await startServer({
     port: 0,
     ...match,
@@ -261,7 +261,7 @@ export async function createServerRoom(gamePort, roomConfig) {
     })
     ws.send(JSON.stringify({
       type: 'create',
-      clientVersion: 'preview-13',
+      clientVersion: 'preview-15',
       config: roomConfig,
     }))
   })

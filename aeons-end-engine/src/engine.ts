@@ -42,6 +42,7 @@ import {
 } from './engine/spell-damage-preview'
 import type { SpellDamagePreviewRange } from './engine/spell-damage-preview'
 import {
+  availableCardEffectOptionIds,
   conditionMatches as evaluateEffectCondition,
   matchingBlocks as findMatchingEffectBlocks,
 } from './engine/effect-conditions'
@@ -1588,7 +1589,7 @@ function optionalEffectAvailable(
     const hasCandidate = marketPileChoices(g).some(candidate =>
       candidate.remaining > 0 &&
       (!marketGain.cardType || getCard(candidate.cardId).type === marketGain.cardType) &&
-      (maxCost === undefined || getMarketCardCost(g, candidate.pileIndex, playerId) <= maxCost))
+      (maxCost === undefined || getCard(candidate.cardId).cost <= maxCost))
     if (!hasCandidate) return false
   }
 
@@ -1729,10 +1730,20 @@ function dealNemesisTargetDamage(
   return message
 }
 
-function getPlayerTurnOrderCards(g: GameState): TurnOrderCardChoice[] {
+function getPlayerTurnOrderCards(g: GameState, excludeWild = false): TurnOrderCardChoice[] {
   return g.turnOrderDiscard
     .map((cardId, index) => ({ cardId, index }))
-    .filter(choice => choice.cardId === 'wild' || g.players.some(player => player.id === choice.cardId))
+    .filter(choice => (!excludeWild && choice.cardId === 'wild') ||
+      g.players.some(player => player.id === choice.cardId))
+}
+
+function shuffleTurnOrderAbilityAvailable(g: GameState, effects: CardEffect[]): boolean {
+  const shuffleEffects = effects.filter((effect): effect is Extract<CardEffect, { kind: 'shuffle_turn_order_card' }> =>
+    effect.kind === 'shuffle_turn_order_card')
+  if (shuffleEffects.length === 0) return true
+  return shuffleEffects.every(effect => getPlayerTurnOrderCards(g, effect.excludeWild === true)
+    .some(card => effect.target !== 'self' || card.cardId === g.currentTurn ||
+      (!effect.excludeWild && card.cardId === 'wild')))
 }
 
 /** Ensure the turn-order deck has cards available for a reveal effect. */
@@ -2350,6 +2361,7 @@ export function getPlayerCardInPlayActions(g: GameState, playerId: string): Play
   for (const [cardIndex, cardId] of player.playerCardsInPlay!.entries()) {
     const blocks = matchingBlocks(
       cardId, playerId, g, { kind: 'while_in_play', phase: 'main_phase' }, cardIndex, actingPlayerId,
+      undefined, playerId,
     )
     for (const [blockIndex, block] of blocks.entries()) {
       if (!block.manualActivation || block.effects.length === 0) continue
@@ -2385,6 +2397,7 @@ export function activatePlayerCardInPlayAction(
   if (!cardId || cardId !== action.cardId) return ['That Player card in play is no longer available']
   const block = matchingBlocks(
     cardId, playerId, g, { kind: 'while_in_play', phase: 'main_phase' }, cardIndex, actingPlayerId,
+    undefined, playerId,
   )
     .find((candidate, blockIndex) => `in_play:${cardId}:${cardIndex}:main_phase:${blockIndex}` === action.marker)
   if (!block || !block.manualActivation) return ['That Player card in play has no available Main Phase action']
@@ -3459,6 +3472,18 @@ export function gainCharge(g: GameState, playerId: string, amount: number): stri
   return structuredActionText(gainChargeAction(g, playerId, amount))
 }
 
+function abilityEffectOptionsAvailable(
+  g: GameState, playerId: string, effects: CardEffect[],
+): boolean {
+  const sourcePlayerId = playerId
+  const choicePlayerId = g.currentTurn !== 'nemesis' ? g.currentTurn : playerId
+  return effects.every(effect => {
+    if (effect.kind !== 'choose_one' || effect.options.length === 0) return true
+    return availableCardEffectOptionIds(effect.options, condition =>
+      conditionMatches(g, choicePlayerId, condition, undefined, undefined, undefined, sourcePlayerId)).size > 0
+  })
+}
+
 export function activateAbility(
   g: GameState, playerId: string,
 ): string | null {
@@ -3473,11 +3498,14 @@ export function activateAbility(
   const def = MAGES[p.mageType]!
   if (def.abilityEffects.length === 0) return logMessage(g, 'This ability is not implemented yet', 'log.error.abilityMissing')
   if (def.abilityTrigger.kind !== 'main_phase') return logMessage(g, 'This ability cannot be activated during the main phase', 'log.error.abilityTiming')
-  if (def.abilityEffects.some(effect => effect.kind === 'shuffle_turn_order_card') && getPlayerTurnOrderCards(g).length === 0) {
+  if (!shuffleTurnOrderAbilityAvailable(g, def.abilityEffects)) {
     return logMessage(g, 'No player turn order card is available in the discard pile', 'log.error.turnOrderEmpty')
   }
   if (def.abilityEffects.some(effect => effect.kind === 'cast_prepped_spell') && getPreppedSpellChoices(g).length === 0) {
     return logMessage(g, 'No prepped spell is available for this ability', 'log.error.noPrepped')
+  }
+  if (!abilityEffectOptionsAvailable(g, playerId, def.abilityEffects)) {
+    return logMessage(g, 'No ability effect option is currently available', 'log.extraE.noEffectOptionAvailable')
   }
   p.charge = 0
   const messages = [`${def.abilityName} activated`]
@@ -3498,7 +3526,8 @@ export function canActivateAbilityDuringMain(g: GameState, playerId: string): bo
   if (!player) return false
   const def = MAGES[player.mageType]
   if (!def || def.abilityEffects.length === 0 || def.abilityTrigger.kind !== 'main_phase') return false
-  if (def.abilityEffects.some(effect => effect.kind === 'shuffle_turn_order_card') && getPlayerTurnOrderCards(g).length === 0) return false
+  if (!shuffleTurnOrderAbilityAvailable(g, def.abilityEffects)) return false
+  if (!abilityEffectOptionsAvailable(g, playerId, def.abilityEffects)) return false
   return def.abilityTrigger.scope === 'any_player' || g.currentTurn === playerId
 }
 
@@ -3549,6 +3578,8 @@ export function resolveDrawPhase(g: GameState, playerId: string): string[] {
     turnEffects.usedBreachUpgradeEffects = []
     turnEffects.prepSpellLimit = 1
     turnEffects.prepSpellLimitByBreach = {}
+    delete turnEffects.prepSpellLimitOpenedOnly
+    delete turnEffects.prepSpellLimitOpenedOnlyByBreach
     turnEffects.spellDamageBonuses = []
     // Clear any focus granted during this Mage's turn before end-of-turn
     // effects resolve. startTurn also clears markers, covering focuses made
@@ -3837,7 +3868,7 @@ export function getMainPhaseActionHint(g: GameState, playerId: string): MainPhas
     if (candidate.charge < candidate.chargeThreshold || !canActivateAbilityDuringMain(g, candidate.id)) continue
     const def = MAGES[candidate.mageType]
     if (!def || def.abilityEffects.length === 0) continue
-    if (def.abilityEffects.some(effect => effect.kind === 'shuffle_turn_order_card') && getPlayerTurnOrderCards(g).length === 0) continue
+    if (!shuffleTurnOrderAbilityAvailable(g, def.abilityEffects)) continue
     if (!def.abilityEffects.some(effect => effect.kind === 'cast_prepped_spell') || getPreppedSpellChoices(g).length > 0) {
       return {
         targetId: `ability-button:${candidate.id}`,

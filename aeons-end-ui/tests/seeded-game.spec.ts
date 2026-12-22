@@ -35,7 +35,7 @@ test('seeded market preview reproduces the same game and rejects invalid seeds',
 })
 
 test('undo restores the RNG cursor and repeating a round transition deals the same order', async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.addInitScript(() => { Math.random = () => 3e-10 })
   await page.goto('/?lang=en')
   await selectMage(page, 1, 'jian')
   await selectMage(page, 2, 'brama')

@@ -140,7 +140,7 @@ test('createMatch validates options and produces a deterministic seeded match', 
   assert.notDeepEqual(other.game, state.game);
   assertReplay(other);
 
-  const bramaFirst = createMatch(valid, 3);
+  const bramaFirst = createMatch(valid, 0);
   assert.equal(bramaFirst.game.currentTurn, 'wave1_BRAMA');
   assert.equal(bramaFirst.game.currentPhase, 'main');
   assert.equal(bramaFirst.game.pendingDecision, null);
@@ -197,7 +197,7 @@ test('actionsFor only exposes legal seat commands and hides other seats informat
   expectCode(() => actionsFor(state, 2), 'INVALID_SEAT');
   expectCode(() => actionsFor(state, 1.5), 'INVALID_SEAT');
 
-  const activeState = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
+  const activeState = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 1);
   assert.equal(activeState.game.currentTurn, 'wave1_JIAN');
   const activeActions = actionsFor(activeState, 0);
   const otherActions = actionsFor(activeState, 1);
@@ -259,7 +259,7 @@ test('apply rejects illegal commands and internal operations without mutating st
   expectCode(() => apply(base, 0, { type: 'decide', args: [undefined] }), 'INVALID_COMMAND');
   assert.deepEqual(base, snapshot);
 
-  const active = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
+  const active = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 1);
   const activeSnapshot = clone(active);
   const play = actionsFor(active, 0).find((action) => action.type === 'play');
   const playerId = active.seats[0].playerId;
@@ -281,7 +281,7 @@ test('apply rejects illegal commands and internal operations without mutating st
 });
 
 test('play, prep, buy, charge, focus and open commands update state and replay', () => {
-  let state = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
+  let state = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 1);
   const playerId = state.seats[0].playerId;
   for (let index = 0; index < 3; index += 1) {
     const play = actionsFor(state, 0).find((action) => action.type === 'play');
@@ -316,7 +316,7 @@ test('play, prep, buy, charge, focus and open commands update state and replay',
   assert.ok(state.game.players[0].discard.includes(boughtCardId));
   assertReplay(state);
 
-  let charged = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
+  let charged = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 1);
   for (let index = 0; index < 3; index += 1) {
     charged = apply(charged, 0, actionsFor(charged, 0).find((action) => action.type === 'play'));
   }
@@ -326,7 +326,7 @@ test('play, prep, buy, charge, focus and open commands update state and replay',
   assert.equal(charged.game.players[0].charge, 1);
   assertReplay(charged);
 
-  let focused = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
+  let focused = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 1);
   for (let index = 0; index < 3; index += 1) {
     focused = apply(focused, 0, actionsFor(focused, 0).find((action) => action.type === 'play'));
   }
@@ -341,7 +341,7 @@ test('play, prep, buy, charge, focus and open commands update state and replay',
   assert.equal(focusBreach.focusedThisTurn, true);
   assertReplay(focused);
 
-  let opened = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 3);
+  let opened = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
   while (actionsFor(opened, 1).some((action) => action.type === 'play')) {
     opened = apply(opened, 1, actionsFor(opened, 1).find((action) => action.type === 'play'));
   }
@@ -355,7 +355,7 @@ test('play, prep, buy, charge, focus and open commands update state and replay',
 });
 
 test('real cross-turn play resolves nemesis flips, targets and casting with replay', () => {
-  let state = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 123);
+  let state = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 99);
   assert.equal(state.game.pendingDecision.kind, 'confirm_nemesis_draw');
   const confirm = actionsFor(state, 0)[0];
   assert.equal(confirm.type, 'decide');
@@ -740,7 +740,7 @@ test('reorder_turn_order owns the arranging player, enumerates permutations and 
 });
 
 test('distribute_cards assigns every Vortex card to listed players and keeps details owner-only', () => {
-  const base = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 0);
+  const base = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 1);
   const state = clone(base);
   const cards = [0, 1].map((index) => ({
     cardId: state.game.nemesis.strikeDeck[index],

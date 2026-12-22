@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { selectMage, selectNemesis } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 async function clearInitialNemesisDraw(page: Page) {
   let quietChecks = 0
@@ -31,18 +31,7 @@ async function clearInitialNemesisDraw(page: Page) {
 test('Tressa setup reveals loaded level-three Treasure fronts', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.addInitScript(() => { Math.random = () => 0 })
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-    .getByRole('tab', { name: 'Wave 9' }).click()
-  await selectMage(page, 1, 'tressa')
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — Second Player' })
-    .getByRole('tab', { name: 'Wave 1' }).click()
-  await selectMage(page, 2, 'jian')
-  await selectNemesis(page, 'rageborne')
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['tressa', 'jian'])
 
   const decision = page.locator('.decision-modal')
   const revealedTreasures = decision.locator('.large-card-choice img')
@@ -70,18 +59,7 @@ test('Tressa setup reveals loaded level-three Treasure fronts', async ({ page })
 test('Reconnect Tissue switches to the ally card choice and returns to Tressa afterward', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.addInitScript(() => { Math.random = () => 0 })
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-    .getByRole('tab', { name: 'Wave 9' }).click()
-  await selectMage(page, 1, 'tressa')
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — Second Player' })
-    .getByRole('tab', { name: 'Wave 1' }).click()
-  await selectMage(page, 2, 'jian')
-  await selectNemesis(page, 'rageborne')
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['tressa', 'jian'])
 
   const setupDecision = page.locator('.decision-modal')
   await expect(setupDecision).toBeVisible()
@@ -131,18 +109,7 @@ test('Reconnect Tissue switches to the ally card choice and returns to Tressa af
 test('Tressa Treasure action glow follows eligibility and the owning Mage turn', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.addInitScript(() => { Math.random = () => 0 })
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-    .getByRole('tab', { name: 'Wave 9' }).click()
-  await selectMage(page, 1, 'tressa')
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — Second Player' })
-    .getByRole('tab', { name: 'Wave 1' }).click()
-  await selectMage(page, 2, 'jian')
-  await selectNemesis(page, 'rageborne')
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['tressa', 'jian'])
 
   const setupDecision = page.locator('.decision-modal')
   await expect(setupDecision).toBeVisible()

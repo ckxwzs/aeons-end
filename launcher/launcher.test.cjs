@@ -528,14 +528,14 @@ test('simulated LAN host accepts only the exact selected private authority on 12
   const first = createWsClient(TEST_PORT, { host, origin });
   t.after(() => first.close());
   await first.opened;
-  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-13' });
+  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-15' });
   const joined = await first.next((message) => message.type === 'joined');
   const state = await first.next((message) => message.type === 'state');
 
   const second = createWsClient(TEST_PORT, { host, origin });
   t.after(() => second.close());
   await second.opened;
-  second.send({ type: 'join', roomCode: joined.roomCode, clientVersion: 'preview-13' });
+  second.send({ type: 'join', roomCode: joined.roomCode, clientVersion: 'preview-15' });
   const joinedSecond = await second.next((message) => message.type === 'joined');
   assert.equal(joinedSecond.seatIndex, 1);
   const secondState = await second.next((message) => message.type === 'state');
@@ -616,7 +616,7 @@ test('tailscale mode stays on loopback and accepts only the exact tailnet host a
     code: 'VERSION_MISMATCH',
   });
 
-  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-13' });
+  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-15' });
   const joined = await first.next((message) => message.type === 'joined');
   assert.equal(joined.roomCode.length, 6);
   await first.next((message) => message.type === 'state');
@@ -763,9 +763,9 @@ test('pages origin websocket keeps version enforcement and room sync', async (t)
   });
   t.after(() => first.close());
   await first.opened;
-  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-13' });
+  first.send({ type: 'create', config: VALID_CONFIG, clientVersion: 'preview-15' });
   const joined = await first.next((message) => message.type === 'joined');
-  assert.equal(joined.version, 'preview-13');
+  assert.equal(joined.version, 'preview-15');
   const state = await first.next((message) => message.type === 'state');
   assert.equal(state.roomCode, joined.roomCode);
 
@@ -775,7 +775,7 @@ test('pages origin websocket keeps version enforcement and room sync', async (t)
   });
   t.after(() => second.close());
   await second.opened;
-  second.send({ type: 'join', roomCode: joined.roomCode, clientVersion: 'preview-13' });
+  second.send({ type: 'join', roomCode: joined.roomCode, clientVersion: 'preview-15' });
   const joinedSecond = await second.next((message) => message.type === 'joined');
   assert.equal(joinedSecond.seatIndex, 1);
   const secondState = await second.next((message) => message.type === 'state');

@@ -1,16 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-
-async function chooseOmenLoopMarketSlot(page: Page): Promise<void> {
-  await page.locator('.market-slot-card').nth(3).click()
-  const picker = page.locator('.setup-market-picker')
-  await expect(picker).toBeVisible()
-  await picker.getByRole('tablist', { name: 'Market Card Wave' }).getByRole('tab', { name: 'Wave 9' }).click()
-  const omenLoop = picker.locator('.market-picker-card').filter({ has: page.locator('img[alt="Omen Loop"]') })
-  await expect(omenLoop).toBeVisible()
-  await omenLoop.click()
-  await page.getByRole('button', { name: 'Close market card picker' }).click()
-  await expect(picker).toHaveCount(0)
-}
+import { startGameWithMages } from './hidden-season-helpers'
 
 async function resolveStartupInterrupts(page: Page): Promise<void> {
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -25,12 +14,14 @@ async function resolveStartupInterrupts(page: Page): Promise<void> {
 test('hovering a market card with mechanics shows its card and keyword previews, hides on leave, and localizes', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.addInitScript(() => { Math.random = () => 0 })
-  await page.goto('/?lang=en')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-
-  await chooseOmenLoopMarketSlot(page)
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['jian', 'brama'], 'rageborne', {
+    mode: 'manual',
+    slots: [
+      'vriswood_amber', 'diamond_cluster', 'burning_opal',
+      'omen_loop', 'bottled_vortex',
+      'lava_tendril', 'essence_theft', 'planar_insight', 'arcane_nexus',
+    ],
+  })
   await resolveStartupInterrupts(page)
   await page.evaluate(async () => (await import('/src/i18n/index.ts')).setLocale('zh'))
 

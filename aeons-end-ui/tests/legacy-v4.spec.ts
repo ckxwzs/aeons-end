@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
+import { withVisibleBasics } from './hidden-season-helpers'
 import { createGame } from '../../aeons-end-engine/src/engine'
 import { openSavedGames } from './helpers'
 
@@ -7,7 +8,7 @@ import { openSavedGames } from './helpers'
 // normalization, game-persistence.ts stored saves without hotseat/replay or
 // undo replayIndex, and ScenarioConfig had no seed field.
 function legacyV4TwoPlayerSave() {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama']))
+  const game = createGame(withVisibleBasics(createTwoPlayerScenario(['jian', 'brama'])))
   const player = game.players[0]!
   game.currentTurn = player.id
   game.currentPhase = 'main'
@@ -28,6 +29,7 @@ function legacyV4TwoPlayerSave() {
   delete legacyGame.seed
   delete legacyGame.rngState
   delete legacyGame.scenario.seed
+  delete legacyGame.scenario.basicNemesisPool
 
   return {
     formatVersion: 4,

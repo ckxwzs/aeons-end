@@ -23,7 +23,7 @@ const emit = defineEmits<{
 const { locale, t } = useI18n()
 const {
   state, resumeGame, duplicateSave, renameSave,
-  requestDeleteSave, requestDeleteSaves, cancelDeleteSave, deleteSaves,
+  requestDeleteSave, requestDeleteSaves, cancelDeleteSave, deleteSaves, clearHiddenSaves,
 } = useGame()
 const { modalEl, modalStyle, dragging, startDrag } = useModalDrag()
 const savesPanelOpen = ref(false)
@@ -137,7 +137,9 @@ async function onSaveImportFile(event: Event) {
     if (!result.ok) {
       saveTransferMessage.value = result.reason === 'empty'
         ? t('menu.static.saveImportEmpty')
-        : t('menu.static.saveImportError')
+        : result.reason === 'hidden'
+          ? t('menu.static.saveImportHidden')
+          : t('menu.static.saveImportError')
       return
     }
     saveTransferMessage.value = t('menu.static.saveImportDone', { count: result.imported })
@@ -160,6 +162,12 @@ async function onSaveImportFile(event: Event) {
       <main class="main-menu__hero">
         <div v-if="saveIssueKey" class="main-menu__error" role="status">
           <strong>{{ t('save.issueTitle') }}</strong> · {{ t(saveIssueKey) }}
+        </div>
+        <div v-if="state.hiddenSaveCount > 0" class="main-menu__error" role="status" data-hidden-saves-notice>
+          <strong>{{ t('save.issueTitle') }}</strong> · {{ t('menu.hiddenSavesHint') }}
+          <button class="btn small" type="button" data-clear-hidden-saves @click="clearHiddenSaves()">
+            {{ t('menu.clearHiddenSaves') }}
+          </button>
         </div>
         <p class="main-menu__eyebrow"><span /> {{ t('menu.eyebrow') }}</p>
         <h1>{{ t('menu.title.line1') }}<br />{{ t('menu.title.line2') }}</h1>
@@ -240,6 +248,12 @@ async function onSaveImportFile(event: Event) {
         </div>
 
         <div v-if="loadError" class="main-menu__error" role="alert">{{ t('menu.loadError') }}</div>
+        <div v-if="state.hiddenSaveCount > 0" class="main-menu__error" role="status" data-hidden-saves-panel-notice>
+          <p>{{ t('menu.hiddenSavesHint') }}</p>
+          <button class="btn small" type="button" data-clear-hidden-saves-panel @click="clearHiddenSaves()">
+            {{ t('menu.clearHiddenSaves') }}
+          </button>
+        </div>
         <div v-if="isStaticBuild" class="main-menu__save-transfer" data-static-save-transfer>
           <div class="main-menu__save-transfer-actions">
             <button class="btn small" type="button" data-static-save-export @click="exportSaves">

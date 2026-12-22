@@ -3,7 +3,7 @@ import { SAVE_KEY, readGameSaves, writeGameSaves, type StoredSave } from './game
 const EXPORT_FORMAT = 'aeons-end-saves-export'
 const EXPORT_VERSION = 1
 
-export type SaveImportReason = 'invalid' | 'empty' | 'write'
+export type SaveImportReason = 'invalid' | 'empty' | 'write' | 'hidden'
 
 export interface SaveImportResult {
   ok: boolean
@@ -66,6 +66,7 @@ export function importSaveExport(text: string, storage: Storage = window.localSt
     getItem: key => (key === SAVE_KEY ? JSON.stringify(entries) : null),
   }
   const importedRead = readGameSaves(probe)
+  if (importedRead.hiddenEntries.length > 0) return { ok: false, imported: 0, reason: 'hidden' }
   if (importedRead.saves.length === 0) return { ok: false, imported: 0, reason: 'invalid' }
 
   const currentRead = readGameSaves(storage)

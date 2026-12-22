@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame, getPlayerCardInstanceZone, resolveEffects } from '../../aeons-end-engine/src/engine'
 import type { CardEffect } from '../../aeons-end-engine/src/types'
@@ -61,7 +62,7 @@ async function configureCrystalHand(page: Page) {
 }
 
 function decisionSave(effects: CardEffect[], id: string) {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   game.currentTurn = player.id
   game.currentPhase = 'main'

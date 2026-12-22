@@ -31,7 +31,7 @@ const match = require(MATCH_MODULE);
 
 const DEFAULT_WEB_PORT = 5198;
 const DEFAULT_GAME_PORT = 5197;
-const DEFAULT_VERSION = 'preview-13';
+const DEFAULT_VERSION = 'preview-15';
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 15000;
 
 const MIME_TYPES = {

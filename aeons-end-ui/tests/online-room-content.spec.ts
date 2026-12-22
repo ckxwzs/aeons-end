@@ -68,7 +68,7 @@ function captureStates(page: Page): StateFrame[] {
   return states
 }
 
-test('online create room filters and validates by enabled season boxes, rolls only enabled content, and omits the old Crooked Mask', async ({ page }) => {
+test('online create room exposes only visible Season 1 content, filters and validates boxes, rolls only enabled content, and keeps the Season 1 Crooked Mask', async ({ page }) => {
   test.setTimeout(60_000)
   expect(handle).not.toBeNull()
   const serverUrl = handle!.url
@@ -79,62 +79,71 @@ test('online create room filters and validates by enabled season boxes, rolls on
   await expect(page.getByRole('dialog', { name: '联机游戏' })).toBeVisible()
 
   await expect(page.locator('[data-online-season="1"]')).toBeVisible()
-  await expect(page.locator('[data-online-season="9"]')).toBeVisible()
-  await expect(page.locator('[data-online-box]')).toHaveCount(6)
-  await expect(page.locator('[data-online-mage]')).toHaveCount(22)
-
-  await page.locator('[data-online-season-toggle="9"]').uncheck()
-  await expect(page.locator('[data-online-mage="nook"]')).toHaveCount(0)
-  await expect(page.locator('[data-online-mage="jian"]')).toHaveCount(1)
+  await expect(page.locator('[data-online-season="9"]')).toHaveCount(0)
+  await expect(page.locator('[data-online-season-toggle="9"]')).toHaveCount(0)
+  await expect(page.locator('[data-online-box]')).toHaveCount(3)
+  await expect(page.locator('[data-online-box="beyond_the_breach"]')).toHaveCount(0)
+  await expect(page.locator('[data-online-box="the_surface"]')).toHaveCount(0)
+  await expect(page.locator('[data-online-box="the_returned"]')).toHaveCount(0)
+  await expect(page.locator('[data-online-mage]')).toHaveCount(12)
+  const visibleMages = await page.locator('[data-online-mage]').evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute('data-online-mage') ?? ''))
+  for (const hidden of ['nook', 'indira', 'dezmodia', 'remnant', 'stake', 'wolf', 'inco', 'qu', 'tressa', 'yan_magda']) {
+    expect(visibleMages).not.toContain(hidden)
+  }
   await expect(page.locator('[data-online-market-sets]')).toContainText('基础版')
   await expect(page.locator('[data-online-market-sets]')).not.toContainText('裂隙之外')
   const nemesisValues = await page.locator('[data-online-nemesis] option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value))
-  expect(nemesisValues).toContain('crooked_mask')
-  expect(nemesisValues).not.toContain('crooked_mask_core')
+  expect(nemesisValues).toContain('crooked_mask_core')
+  expect(nemesisValues).not.toContain('crooked_mask')
   expect(nemesisValues).not.toContain('oracle_of_filth')
+  expect(nemesisValues).not.toContain('the_timeless')
 
   await page.locator('[data-online-season-toggle="1"]').uncheck()
   await expect(page.locator('[data-online-mage]')).toHaveCount(0)
-  await page.locator('[data-online-box="the_surface"] input').check()
-  await expect(page.locator('[data-online-mage]')).toHaveCount(2)
-  await expect(page.locator('[data-online-nemesis]')).toHaveValue('the_timeless')
-  await expect(page.locator('[data-online-validation]')).toContainText('请至少选择 2 名法师')
+  await expect(page.locator('[data-online-validation]')).toContainText('不足 2 名不同法师')
+  await expect(page.locator('[data-online-validation]')).toContainText('没有可用天罚')
   await expect(page.locator('[data-online-validation]')).toContainText('请启用提供市场牌的扩展')
   await expect(page.locator('[data-online-create]')).toBeDisabled()
 
   await page.locator('[data-online-box="the_depths"] input').check()
+  await expect(page.locator('[data-online-mage]')).toHaveCount(3)
+  await expect(page.locator('[data-online-nemesis]')).toHaveValue('horde_crone')
   await expect(page.locator('[data-online-market-error]')).toContainText('无法填满九个市场牌堆')
   await expect(page.locator('[data-online-validation]')).toContainText('缺少')
   await expect(page.locator('[data-online-create]')).toBeDisabled()
 
-  await page.locator('[data-online-season-toggle="1"]').check()
-  await page.locator('[data-online-season-toggle="9"]').check()
-  await expect(page.locator('[data-online-box] input:checked')).toHaveCount(6)
+  await page.locator('[data-online-box="aeons_end"] input').check()
+  await expect(page.locator('[data-online-mage]')).toHaveCount(11)
   await page.locator('[data-online-random-mages]').click()
+  await page.locator('[data-online-random-nemesis]').click()
   await expect(page.locator('[data-online-validation]')).toHaveCount(0)
   await expect(page.locator('[data-online-create]')).toBeEnabled()
 
-  await page.locator('[data-online-season-toggle="9"]').uncheck()
   await page.locator('[data-online-box="the_depths"] input').uncheck()
-  await page.locator('[data-online-box="the_nameless"] input').uncheck()
   await expect(page.locator('[data-online-mage]')).toHaveCount(8)
   const baseMages = await page.locator('[data-online-mage]').evaluateAll(buttons =>
     buttons.map(button => button.getAttribute('data-online-mage')))
-  expect(baseMages).not.toContain('nook')
-  expect(await page.locator('[data-online-nemesis] option').evaluateAll(options =>
-    options.map(option => (option as HTMLOptionElement).value))).not.toContain('crooked_mask_core')
+  for (const hidden of ['nook', 'indira', 'dezmodia', 'remnant', 'stake', 'wolf', 'inco', 'qu', 'tressa', 'yan_magda']) {
+    expect(baseMages).not.toContain(hidden)
+  }
+  const baseNemeses = ['rageborne', 'prince_of_gluttons', 'carapace_queen', 'crooked_mask_core']
+  let selectedMages: string[] = []
+  let selectedNemesis = ''
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.evaluate(value => { Math.random = () => value }, (attempt * 0.127 + 0.02) % 1)
+    await page.locator('[data-online-random-mages]').click()
+    selectedMages = await page.locator('[data-online-mage][aria-pressed="true"]').evaluateAll(buttons =>
+      buttons.map(button => button.getAttribute('data-online-mage') ?? ''))
+    expect(selectedMages.length).toBe(2)
+    expect(new Set(selectedMages).size).toBe(2)
+    expect(selectedMages.every(mage => baseMages.includes(mage))).toBe(true)
 
-  await page.locator('[data-online-random-mages]').click()
-  const selectedMages = await page.locator('[data-online-mage][aria-pressed="true"]').evaluateAll(buttons =>
-    buttons.map(button => button.getAttribute('data-online-mage') ?? ''))
-  expect(selectedMages.length).toBe(2)
-  expect(new Set(selectedMages).size).toBe(2)
-  expect(selectedMages.every(mage => baseMages.includes(mage))).toBe(true)
-
-  await page.locator('[data-online-random-nemesis]').click()
-  const selectedNemesis = await page.locator('[data-online-nemesis]').inputValue()
-  expect(['rageborne', 'prince_of_gluttons', 'carapace_queen', 'crooked_mask']).toContain(selectedNemesis)
+    await page.locator('[data-online-random-nemesis]').click()
+    selectedNemesis = await page.locator('[data-online-nemesis]').inputValue()
+    expect(baseNemeses).toContain(selectedNemesis)
+  }
 
   await page.locator('[data-online-create]').click()
   await expect(page.locator('[data-online-room-code]')).toBeVisible()

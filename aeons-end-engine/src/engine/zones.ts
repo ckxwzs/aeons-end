@@ -1,6 +1,7 @@
 import type { CardMechanic, CardMoveZoneAddress, GameState, PlayerState } from '../types'
 import { getCard, getNemesisDefinition, MAGES } from '../data'
 import { buildTrinketDeck } from '../data/wave9/special-decks/trinkets'
+import { scenarioIncludesTrinketDeck } from './trinket-deck-policy'
 import {
   createCardInstance, ensureCardInstanceZone, findCardInstanceId,
   isCardInstanceRevealed, markCardInstanceRevealed,
@@ -191,6 +192,12 @@ export function getDevelopZoneCards(game: GameState): string[] {
 }
 
 export function ensureTrinketDeckState(game: GameState): { cards: string[]; revealed: boolean[]; instanceIds: string[] } {
+  if (!scenarioIncludesTrinketDeck(game.scenario) && (game.trinketDeck?.length ?? 0) === 0) {
+    game.trinketDeck ??= []
+    game.trinketDeckRevealed ??= []
+    game.trinketDeckInstanceIds ??= []
+    return { cards: game.trinketDeck, revealed: game.trinketDeckRevealed, instanceIds: game.trinketDeckInstanceIds }
+  }
   game.trinketDeck ??= buildTrinketDeck(gameRandom(game))
   const priorRevealState = game.trinketDeckRevealed ?? []
   game.trinketDeckInstanceIds = ensureCardInstanceZone(

@@ -1,9 +1,28 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createMultiPlayerScenario } from '../../aeons-end-engine/src/data'
+import { createVisibleGame, injectGameState } from './hidden-season-helpers'
 
-async function startDesktopGame(page: Page, width: number, height: number, lang: 'en' | 'zh' = 'en'): Promise<void> {
+async function startDesktopGame(
+  page: Page,
+  width: number,
+  height: number,
+  lang: 'en' | 'zh' = 'en',
+  options: { internalTrinketDeck?: boolean } = {},
+): Promise<void> {
   await page.setViewportSize({ width, height })
   await page.addInitScript(() => { Math.random = () => 0 })
   await page.goto(`/?lang=${lang}`)
+  if (options.internalTrinketDeck) {
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    const scenario = createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 0)
+    const game = createVisibleGame(scenario, { includeTrinketDeck: true })
+    game.currentTurn = game.players[1]!.id
+    game.currentPhase = 'main'
+    await injectGameState(page, game, { phase: 'main', selectedPlayer: game.players[1]!.id })
+    await expect(page.locator('.phase')).toContainText(lang === 'en' ? 'Main Phase' : '主要阶段')
+    return
+  }
   await page.getByRole('button', { name: lang === 'en' ? 'Start Game' : '开始游戏', exact: true }).click()
   await expect(page.locator('.turn-transition-shield')).toHaveCount(0)
   const startMain = page.getByRole('button', { name: lang === 'en' ? /^Start Main Phase/ : /^开始主要阶段/ })
@@ -12,7 +31,7 @@ async function startDesktopGame(page: Page, width: number, height: number, lang:
 }
 
 test('1366×768 game board fits in one viewport with the hand above the controls', async ({ page }) => {
-  await startDesktopGame(page, 1366, 768)
+  await startDesktopGame(page, 1366, 768, 'en', { internalTrinketDeck: true })
 
   const layout = await page.evaluate(() => {
     const rect = (selector: string) => {

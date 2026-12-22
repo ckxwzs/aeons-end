@@ -1290,6 +1290,12 @@ export function createLocalBattleAdapter(api: LocalGameApi): BattleBoardAdapter 
       return api.state.cardPileDisplayOverrides?.['nemesis:trinket_deck']?.count ??
         (Array.isArray(current.trinketDeck) ? current.trinketDeck.length : 0)
     },
+    trinketDeckEnabled() {
+      const current = api.state.game as unknown as AnyRecord | null
+      if (!current) return false
+      const scenario = current.scenario as { includeTrinketDeck?: boolean } | undefined
+      return scenario?.includeTrinketDeck !== false
+    },
     toggleBoardCard(ownerId, zone, index, cardId) {
       const selection = api.getBoardCardSelection?.(ownerId, zone, index, cardId)
       if (selection) api.togglePendingBoardCard?.(selection)

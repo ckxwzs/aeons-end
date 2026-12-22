@@ -59,8 +59,8 @@ async function startGame(page: Page) {
 
 test('first-turn Nemesis draw waits for the board and flies from its deck', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
-  // Seed 208 starts Rageborne with Agony Field after Jian and Brama are selected.
-  await page.addInitScript(() => { Math.random = () => 208 / 0x100000000 })
+  // Seed 74 starts Rageborne with Agony Field after Jian and Brama are selected.
+  await page.addInitScript(() => { Math.random = () => 74 / 0x100000000 })
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()

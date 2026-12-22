@@ -35,7 +35,7 @@ export function availableCardEffectOptionIds(
   if (fullyResolvable.length > 0) return new Set(fullyResolvable.map(option => option.id))
 
   const fallbackOptions = options.filter(option => option.fallbackPriority !== undefined)
-  if (fallbackOptions.length === 0) return new Set(options.map(option => option.id))
+  if (fallbackOptions.length === 0) return new Set()
   const bestPriority = Math.max(...fallbackOptions.map(option => option.fallbackPriority!))
   return new Set(fallbackOptions
     .filter(option => option.fallbackPriority === bestPriority)
@@ -347,6 +347,12 @@ export function conditionMatches(
       const card = getCard(cardId)
       return card.type === condition.cardType && card.cost <= resource
     })
+  }
+  if (condition.kind === 'has_mage_specific_deck_card') {
+    const targetId = condition.player === 'source'
+      ? resolution?.sourcePlayerId ?? sourcePlayerId ?? playerId
+      : playerId
+    return (getPlayer(game, targetId).specificDeck?.length ?? 0) > 0
   }
   if (condition.kind === 'has_installed_breach_upgrade') {
     const owner = resolution?.pendingSpellCast

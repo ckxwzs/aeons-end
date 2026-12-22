@@ -421,6 +421,55 @@ function redactHiddenDeckAnswer(answer, hidden) {
   return redacted;
 }
 
+const HIDDEN_PREPPED_CARD = 'unknown';
+
+function preppedSpellIsFaceDown(game, choice) {
+  if (!isPlainObject(choice) || typeof choice.playerId !== 'string' ||
+    !Number.isInteger(choice.breachIndex) || !Number.isInteger(choice.spellIndex)) return false;
+  const player = Array.isArray(game?.players)
+    ? game.players.find((candidate) => candidate && candidate.id === choice.playerId)
+    : undefined;
+  if (!player || !Array.isArray(player.breaches)) return false;
+  const breach = player.breaches.find((candidate) =>
+    candidate && candidate.index === choice.breachIndex);
+  if (!breach || !Array.isArray(breach.prepSpells)) return false;
+  if (choice.spellIndex < 0 || choice.spellIndex >= breach.prepSpells.length) return false;
+  if (typeof breach.prepSpells[choice.spellIndex] !== 'string') return false;
+  return Array.isArray(breach.preppedSpellFaceDown) &&
+    breach.preppedSpellFaceDown[choice.spellIndex] === true;
+}
+
+function redactPreppedSpellChoice(game, choice) {
+  if (!preppedSpellIsFaceDown(game, choice)) return choice;
+  const redacted = {
+    playerId: choice.playerId,
+    breachIndex: choice.breachIndex,
+    spellIndex: choice.spellIndex,
+    cardId: HIDDEN_PREPPED_CARD,
+  };
+  if (Number.isInteger(choice.partnerBreachIndex)) {
+    redacted.partnerBreachIndex = choice.partnerBreachIndex;
+  }
+  return redacted;
+}
+
+function redactPreppedSpellAnswer(game, answer) {
+  if (!isPlainObject(answer)) return answer;
+  if (answer.kind === 'select_prepped_spell') {
+    if (!isPlainObject(answer.choice)) return answer;
+    const choice = redactPreppedSpellChoice(game, answer.choice);
+    return choice === answer.choice ? answer : { ...answer, choice };
+  }
+  if (answer.kind === 'select_prepped_spells') {
+    if (!Array.isArray(answer.choices)) return answer;
+    const choices = answer.choices.map((choice) => redactPreppedSpellChoice(game, choice));
+    return choices.every((choice, index) => choice === answer.choices[index])
+      ? answer
+      : { ...answer, choices };
+  }
+  return answer;
+}
+
 function preppedSpellSelections(decision) {
   const candidates = Array.isArray(decision.candidates) ? decision.candidates : [];
   const required = Array.isArray(decision.requiredChoices) ? decision.requiredChoices : [];
@@ -613,6 +662,58 @@ function decisionAnswers(game, decision) {
   return DECISION_BUILDERS[decision.kind](decision, game);
 }
 
+function pendingAwaitingKind(game) {
+  const pending = game.pendingEffect;
+  return isPlainObject(pending) && isPlainObject(pending.awaiting)
+    ? pending.awaiting.kind : undefined;
+}
+
+function pendingActorPlayerId(game, preference) {
+  const pending = game.pendingEffect;
+  if (!isPlainObject(pending)) return undefined;
+  const keys = preference === 'source'
+    ? ['sourcePlayerId', 'effectPlayerId']
+    : ['effectPlayerId', 'sourcePlayerId'];
+  for (const key of keys) {
+    if (isPlayerId(game, pending[key])) return pending[key];
+  }
+  return undefined;
+}
+
+function uniqueCandidatePlayerId(game, decision) {
+  const candidateOwnerIds = new Set();
+  for (const key of ['candidates', 'targets', 'cards']) {
+    const list = decision[key];
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (item && isPlayerId(game, item.playerId)) candidateOwnerIds.add(item.playerId);
+    }
+  }
+  return candidateOwnerIds.size === 1 ? [...candidateOwnerIds][0] : undefined;
+}
+
+// Most decisions are made by the Mage resolving the effect. Some rules
+// explicitly hand a follow-up choice to the affected Mage instead.
+function selectBreachChooserPlayerId(game, decision) {
+  const pending = game.pendingEffect;
+  const awaiting = pendingAwaitingKind(game);
+  if (awaiting === 'focus_breach_all_players') {
+    return uniqueCandidatePlayerId(game, decision) ?? pendingActorPlayerId(game);
+  }
+  if (awaiting === 'destroy_breach' || awaiting === 'destroy_breach_of_any_player') {
+    if (isPlainObject(pending) && isPlayerId(game, pending.selectedActionPlayerId)) {
+      return pending.selectedActionPlayerId;
+    }
+    return uniqueCandidatePlayerId(game, decision) ?? pendingActorPlayerId(game);
+  }
+  return pendingActorPlayerId(game);
+}
+
+function preppedSpellChooserPlayerId(game) {
+  const preference = pendingAwaitingKind(game) === 'cast_prepped_spell' ? 'source' : 'effect';
+  return pendingActorPlayerId(game, preference);
+}
+
 function inferDecisionOwnerPlayerId(game, decision) {
   if (isPlayerId(game, decision.ownerId)) return decision.ownerId;
   if (isPlayerId(game, decision.playerId)) return decision.playerId;
@@ -628,20 +729,18 @@ function inferDecisionOwnerPlayerId(game, decision) {
     if (pending && isPlayerId(game, pending.sourcePlayerId)) return pending.sourcePlayerId;
     if (pending && isPlayerId(game, pending.effectPlayerId)) return pending.effectPlayerId;
   }
-  const candidateOwnerIds = new Set();
-  for (const key of ['candidates', 'targets', 'cards']) {
-    const list = decision[key];
-    if (!Array.isArray(list)) continue;
-    for (const item of list) {
-      if (item && isPlayerId(game, item.playerId)) candidateOwnerIds.add(item.playerId);
-    }
+  if (decision.kind === 'select_breach') {
+    const chooser = selectBreachChooserPlayerId(game, decision);
+    if (chooser) return chooser;
   }
-  if (candidateOwnerIds.size === 1) return [...candidateOwnerIds][0];
-  const pending = game.pendingEffect;
-  if (pending) {
-    if (isPlayerId(game, pending.effectPlayerId)) return pending.effectPlayerId;
-    if (isPlayerId(game, pending.sourcePlayerId)) return pending.sourcePlayerId;
+  if (decision.kind === 'select_prepped_spell' || decision.kind === 'select_prepped_spells') {
+    const chooser = preppedSpellChooserPlayerId(game);
+    if (chooser) return chooser;
   }
+  const actor = pendingActorPlayerId(game);
+  if (actor) return actor;
+  const candidateOwner = uniqueCandidatePlayerId(game, decision);
+  if (candidateOwner) return candidateOwner;
   if (isPlayerId(game, game.currentTurn)) return game.currentTurn;
   return game.players[0] ? game.players[0].id : undefined;
 }
@@ -820,8 +919,10 @@ function actionsFor(state, seatIndex) {
         });
       }
     }
-    for (const action of engine.getPlayerCardInPlayActions(game, player.id)) {
-      pushUniqueAction(actions, seen, { type: 'inPlay', args: [player.id, action.cardIndex] });
+    for (const owner of game.players) {
+      for (const action of engine.getPlayerCardInPlayActions(game, owner.id)) {
+        pushUniqueAction(actions, seen, { type: 'inPlay', args: [owner.id, action.cardIndex] });
+      }
     }
     for (const action of engine.getNemesisDiscardActions(game, player.id)) {
       pushUniqueAction(actions, seen, { type: 'discardPower', args: [player.id, action.instanceId] });
@@ -836,11 +937,52 @@ function actionsFor(state, seatIndex) {
 
 function projectActions(state, seatIndex) {
   const actions = actionsFor(state, seatIndex);
-  const hidden = hiddenDeckCandidateIndexes(state.game, state.game && state.game.pendingDecision);
-  if (!hidden || hidden.size === 0) return actions;
-  return actions.map((action) => action.type === 'decide'
-    ? { ...action, args: [action.args[0], redactHiddenDeckAnswer(action.args[1], hidden)] }
-    : action);
+  const decision = state.game && state.game.pendingDecision;
+  const hidden = hiddenDeckCandidateIndexes(state.game, decision);
+  const hiddenPrepped = decision && (
+    decision.kind === 'select_prepped_spell' || decision.kind === 'select_prepped_spells');
+  if ((!hidden || hidden.size === 0) && !hiddenPrepped) return actions;
+  return actions.map((action) => {
+    if (action.type !== 'decide') return action;
+    let answer = action.args[1];
+    if (hidden && hidden.size > 0) answer = redactHiddenDeckAnswer(answer, hidden);
+    if (hiddenPrepped) answer = redactPreppedSpellAnswer(state.game, answer);
+    return answer === action.args[1]
+      ? action
+      : { ...action, args: [action.args[0], answer] };
+  });
+}
+
+function normalizePreppedSpellChoice(decision, choice) {
+  if (!isPlainObject(choice)) return choice;
+  const candidates = Array.isArray(decision.candidates) ? decision.candidates : [];
+  // Resolve choices by slot only; submitted card identity must not probe hidden spells.
+  const candidate = candidates.find((item) =>
+    item &&
+    item.playerId === choice.playerId &&
+    item.breachIndex === choice.breachIndex &&
+    item.spellIndex === choice.spellIndex);
+  return candidate ? clone(candidate) : choice;
+}
+
+function normalizePreppedSpellAnswer(decision, answer) {
+  if (!isPlainObject(answer)) return answer;
+  if (answer.kind === 'select_prepped_spell') {
+    if (!isPlainObject(answer.choice)) return answer;
+    const choice = normalizePreppedSpellChoice(decision, answer.choice);
+    return choice === answer.choice ? answer : { ...answer, choice };
+  }
+  if (answer.kind === 'select_prepped_spells') {
+    if (!Array.isArray(answer.choices)) return answer;
+    let changed = false;
+    const choices = answer.choices.map((choice) => {
+      const normalized = normalizePreppedSpellChoice(decision, choice);
+      if (normalized !== choice) changed = true;
+      return normalized;
+    });
+    return changed ? { ...answer, choices } : answer;
+  }
+  return answer;
 }
 
 function normalizeDecisionCommand(state, command) {
@@ -849,8 +991,15 @@ function normalizeDecisionCommand(state, command) {
     return command;
   }
   const decision = state.game && state.game.pendingDecision;
-  if (!decision || decision.kind !== 'select_cards' || decision.reorderable !== true) return command;
+  if (!decision) return command;
   const answer = command.args[1];
+  if (decision.kind === 'select_prepped_spell' || decision.kind === 'select_prepped_spells') {
+    const normalized = normalizePreppedSpellAnswer(decision, answer);
+    return normalized === answer
+      ? command
+      : { ...command, args: [command.args[0], normalized] };
+  }
+  if (decision.kind !== 'select_cards' || decision.reorderable !== true) return command;
   if (!isPlainObject(answer) || answer.kind !== 'select_cards') return command;
   const candidates = Array.isArray(decision.candidates) ? decision.candidates : [];
   // Resolve deck choices by position only; submitted face data must not reveal hidden cards.
@@ -878,7 +1027,8 @@ function normalizeDecisionCommand(state, command) {
 
 function executeCommand(state, seatIndex, command) {
   const seat = state.seats[seatIndex];
-  const [playerId] = command.args;
+  // In-play commands identify the card owner. The active seat must have the exact action in actionsFor.
+  const playerId = command.type === 'inPlay' ? state.game.currentTurn : command.args[0];
   if (command.type !== 'decide' && playerId !== seat.playerId) {
     throw new AuthorityError('ILLEGAL_ACTION', 'Command player does not match seat');
   }
@@ -1218,7 +1368,15 @@ function createMatch(options, seed) {
   const scenario = content
     ? data.createMultiPlayerScenario([...mages], nemesis, difficulty, matchSeed, marketSetup)
     : data.createMultiPlayerScenario([...mages], nemesis, difficulty, matchSeed);
-  if (content) scenario.basicNemesisPool = content.basicNemesisPool;
+  if (content) {
+    scenario.basicNemesisPool = content.basicNemesisPool;
+    if (!content.expansionIds.some((id) => roomContent.HIDDEN_EXPANSION_IDS.has(id))) {
+      scenario.includeTrinketDeck = false;
+    }
+  } else if (!roomContent.usesHiddenContent({ mages, nemesis })) {
+    scenario.basicNemesisPool = roomContent.visibleBasicNemesisPool();
+    scenario.includeTrinketDeck = false;
+  }
   const game = engine.createGame(scenario);
   const history = replay.beginReplay(game);
   const state = {

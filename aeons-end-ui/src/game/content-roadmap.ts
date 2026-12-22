@@ -2,6 +2,7 @@
 // Static catalogue of every box, season, Mage and Nemesis for the Compendium and Coming Soon panels.
 // Implemented ids point at the engine catalogues; entries without an id are placeholders only.
 import { MAGES, NEMESES } from '@engine/data'
+import { HIDDEN_SEASON_IDS, isHiddenMage, isHiddenNemesis } from './content-visibility'
 
 export type RoadmapSeasonId = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'digital'
 export type RoadmapBoxKind = 'standalone' | 'expansion' | 'digital' | 'promo'
@@ -12,7 +13,7 @@ export interface RoadmapNemesis { name: string; nemesisId?: string }
 export interface RoadmapBox { id: string; name: string; chineseName?: string; season: RoadmapSeasonId; kind: RoadmapBoxKind; counts: RoadmapCounts; mages: RoadmapMage[]; nemeses: RoadmapNemesis[] }
 export interface RoadmapSeason { id: RoadmapSeasonId; enName: string; zhName: string; boxes: RoadmapBox[] }
 
-export const ROADMAP_SEASONS: RoadmapSeason[] = [
+const RAW_ROADMAP_SEASONS: RoadmapSeason[] = [
   {
     id: "1",
     enName: "Season 1",
@@ -115,14 +116,18 @@ export const ROADMAP_SEASONS: RoadmapSeason[] = [
   }
 ]
 
+export const ROADMAP_SEASONS: RoadmapSeason[] = RAW_ROADMAP_SEASONS.filter(
+  season => !(HIDDEN_SEASON_IDS as readonly string[]).includes(season.id),
+)
+
 export const ROADMAP_BOXES: RoadmapBox[] = ROADMAP_SEASONS.flatMap(season => season.boxes)
 
 for (const box of ROADMAP_BOXES) {
   for (const mage of box.mages) {
-    if (mage.mageId && !MAGES[mage.mageId]) delete mage.mageId
+    if (mage.mageId && (!MAGES[mage.mageId] || isHiddenMage(mage.mageId))) delete mage.mageId
   }
   for (const nemesis of box.nemeses) {
-    if (nemesis.nemesisId && !NEMESES[nemesis.nemesisId]) delete nemesis.nemesisId
+    if (nemesis.nemesisId && (!NEMESES[nemesis.nemesisId] || isHiddenNemesis(nemesis.nemesisId))) delete nemesis.nemesisId
   }
 }
 

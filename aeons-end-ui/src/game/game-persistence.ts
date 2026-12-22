@@ -2,6 +2,7 @@ import type { Replay } from '@engine/engine/replay'
 import type { GameState, PlayerId } from '@engine/types'
 import { CURRENT_SAVE_FORMAT_VERSION, migrateGameState } from '@engine/engine/save-migrations'
 import { displayMageName } from './display-name'
+import { storedSaveUsesHiddenContent } from './content-visibility'
 
 export type UiPhase = 'setup' | 'casting' | 'main' | 'discard_order' | 'nemesis_main' | 'nemesis_draw' | 'gameover'
 
@@ -55,6 +56,7 @@ export type SaveIssueCode =
   | 'save_write_failed'
   | 'save_external_conflict'
   | 'save_resume_failed'
+  | 'save_hidden_content'
 
 export interface SaveIssue {
   code: SaveIssueCode
@@ -69,6 +71,8 @@ export interface SaveReadResult {
   saves: StoredSave[]
   /** Unsupported and malformed entries are retained verbatim on later writes. */
   retainedEntries: unknown[]
+  /** Entries that use hidden-season content; the user may explicitly clear them. */
+  hiddenEntries: unknown[]
   issues: SaveIssue[]
 }
 
@@ -224,31 +228,35 @@ export function migrateStoredSave(value: unknown): StoredSaveMigrationResult {
     const mageTypes = game.players.map(player => player.mageType)
     const nemesisDefinitionId = game.nemesis.definitionId || game.nemesis.type
     const updatedAt = isFiniteNumber(value.updatedAt) ? value.updatedAt : 0
-    return {
-      save: {
-        replay: isRecord(value.replay) && value.replay.version === 1 && Array.isArray(value.replay.steps)
-          ? JSON.parse(JSON.stringify(value.replay)) : undefined,
-        hotseat: value.hotseat === true && game.players.length > 1,
-        formatVersion: CURRENT_SAVE_FORMAT_VERSION,
-        id: saveId,
-        name: typeof value.name === 'string' ? value.name : '',
-        mageTypes,
-        players: mageTypes.map(displayMageName),
-        nemesisDefinitionId,
-        nemesisType: displayMageName(nemesisDefinitionId),
-        round: game.round,
-        turn: isFiniteNumber(value.turn) ? value.turn : game.turnOrderDiscard.length,
-        currentTurn: typeof value.currentTurn === 'string' ? value.currentTurn : game.currentTurn,
-        createdAt: isFiniteNumber(value.createdAt) ? value.createdAt : updatedAt,
-        updatedAt,
-        game,
-        phase,
-        selectedPlayer: selectedPlayerOrDefault(value.selectedPlayer, game),
-        discardRemaining: discardRemainingOrDefault(value.discardRemaining, game, phase),
-        undoStack,
-      },
-      issues,
+    const save: StoredSave = {
+      replay: isRecord(value.replay) && value.replay.version === 1 && Array.isArray(value.replay.steps)
+        ? JSON.parse(JSON.stringify(value.replay)) : undefined,
+      hotseat: value.hotseat === true && game.players.length > 1,
+      formatVersion: CURRENT_SAVE_FORMAT_VERSION,
+      id: saveId,
+      name: typeof value.name === 'string' ? value.name : '',
+      mageTypes,
+      players: mageTypes.map(displayMageName),
+      nemesisDefinitionId,
+      nemesisType: displayMageName(nemesisDefinitionId),
+      round: game.round,
+      turn: isFiniteNumber(value.turn) ? value.turn : game.turnOrderDiscard.length,
+      currentTurn: typeof value.currentTurn === 'string' ? value.currentTurn : game.currentTurn,
+      createdAt: isFiniteNumber(value.createdAt) ? value.createdAt : updatedAt,
+      updatedAt,
+      game,
+      phase,
+      selectedPlayer: selectedPlayerOrDefault(value.selectedPlayer, game),
+      discardRemaining: discardRemainingOrDefault(value.discardRemaining, game, phase),
+      undoStack,
     }
+    if (storedSaveUsesHiddenContent(save)) {
+      return {
+        save: null,
+        issues: [{ code: 'save_hidden_content', severity: 'warning', saveId }],
+      }
+    }
+    return { save, issues }
   } catch {
     return { save: null, issues: [{ code: 'save_entry_invalid', severity: 'warning', saveId }] }
   }
@@ -260,24 +268,30 @@ export function readGameSaves(storage: Pick<Storage, 'getItem'>): SaveReadResult
   try {
     serialized = storage.getItem(SAVE_KEY)
   } catch {
-    return { saves: [], retainedEntries: [], issues: [{ code: 'save_read_failed', severity: 'warning' }] }
+    return { saves: [], retainedEntries: [], hiddenEntries: [], issues: [{ code: 'save_read_failed', severity: 'warning' }] }
   }
-  if (serialized === null) return { saves: [], retainedEntries: [], issues: [] }
+  if (serialized === null) return { saves: [], retainedEntries: [], hiddenEntries: [], issues: [] }
   let current: unknown
   try {
     current = JSON.parse(serialized)
   } catch {
-    return { saves: [], retainedEntries: [], issues: [{ code: 'save_invalid_json', severity: 'warning' }] }
+    return { saves: [], retainedEntries: [], hiddenEntries: [], issues: [{ code: 'save_invalid_json', severity: 'warning' }] }
   }
   if (!Array.isArray(current)) {
-    return { saves: [], retainedEntries: [], issues: [{ code: 'save_invalid_root', severity: 'warning' }] }
+    return { saves: [], retainedEntries: [], hiddenEntries: [], issues: [{ code: 'save_invalid_root', severity: 'warning' }] }
   }
-  const result: SaveReadResult = { saves: [], retainedEntries: [], issues: [] }
+  const result: SaveReadResult = { saves: [], retainedEntries: [], hiddenEntries: [], issues: [] }
   current.forEach((entry, entryIndex) => {
     const migrated = migrateStoredSave(entry)
     result.issues.push(...migrated.issues.map(issue => ({ ...issue, entryIndex })))
-    if (migrated.save) result.saves.push(migrated.save)
-    else result.retainedEntries.push(entry)
+    if (migrated.save) {
+      result.saves.push(migrated.save)
+    } else {
+      result.retainedEntries.push(entry)
+      if (migrated.issues.some(issue => issue.code === 'save_hidden_content')) {
+        result.hiddenEntries.push(entry)
+      }
+    }
   })
   return result
 }

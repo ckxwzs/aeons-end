@@ -10,7 +10,7 @@ async function storedSaveSnapshot(page: Page): Promise<string> {
 }
 
 test('replay viewer plays, exports, imports and rejects invalid or tampered replays without touching saves', async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.addInitScript(() => { Math.random = () => 3e-10 })
   await page.goto('/?lang=en')
   await selectMage(page, 1, 'jian')
   await selectMage(page, 2, 'brama')

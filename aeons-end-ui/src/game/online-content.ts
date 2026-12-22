@@ -1,5 +1,12 @@
 import { ALL_MARKET_CARDS, MAGES, NEMESES, MARKET_EXPANSION_SETS } from '@engine/data'
 import type { MessageKey } from '../i18n'
+import {
+  HIDDEN_SEASON_IDS,
+  VISIBLE_PREFERRED_CROOKED_MASK_ID,
+  isHiddenMage,
+  isHiddenMarketSet,
+  isHiddenNemesis,
+} from './content-visibility'
 
 export interface OnlineBoxDef {
   id: string
@@ -16,7 +23,7 @@ export interface OnlineSeasonDef {
   boxes: OnlineBoxDef[]
 }
 
-const PREFERRED_CROOKED_MASK_ID = 'crooked_mask'
+const PREFERRED_CROOKED_MASK_ID = VISIBLE_PREFERRED_CROOKED_MASK_ID
 
 interface RawBoxDef {
   id: string
@@ -91,20 +98,22 @@ const RAW_SEASONS: Array<{ id: string; labelKey: MessageKey; boxes: RawBoxDef[] 
 ]
 
 function playableBox(box: RawBoxDef): OnlineBoxDef | null {
-  const mages = box.mages.filter(mage => Object.prototype.hasOwnProperty.call(MAGES, mage))
-  const nemeses = box.nemeses.filter(nemesis => Object.prototype.hasOwnProperty.call(NEMESES, nemesis))
-  const marketSets = box.marketSets.filter(set => MARKET_EXPANSION_SETS.includes(set))
+  const mages = box.mages.filter(mage => Object.prototype.hasOwnProperty.call(MAGES, mage) && !isHiddenMage(mage))
+  const nemeses = box.nemeses.filter(nemesis => Object.prototype.hasOwnProperty.call(NEMESES, nemesis) && !isHiddenNemesis(nemesis))
+  const marketSets = box.marketSets.filter(set => MARKET_EXPANSION_SETS.includes(set) && !isHiddenMarketSet(set))
   if (mages.length === 0 && nemeses.length === 0 && marketSets.length === 0) return null
   return { id: box.id, season: box.season, labelKey: box.labelKey, mages, nemeses, marketSets }
 }
 
-export const ONLINE_SEASONS: OnlineSeasonDef[] = RAW_SEASONS.map(season => ({
+export const ONLINE_SEASONS: OnlineSeasonDef[] = RAW_SEASONS
+  .filter(season => !(HIDDEN_SEASON_IDS as readonly string[]).includes(season.id))
+  .map(season => ({
   id: season.id,
   labelKey: season.labelKey,
   boxes: season.boxes
     .map(playableBox)
     .filter((box): box is OnlineBoxDef => box !== null),
-})).filter(season => season.boxes.length > 0)
+  })).filter(season => season.boxes.length > 0)
 
 export const ONLINE_BOXES: OnlineBoxDef[] = ONLINE_SEASONS.flatMap(season => season.boxes)
 export const ALL_ONLINE_BOX_IDS: string[] = ONLINE_BOXES.map(box => box.id)
@@ -122,9 +131,9 @@ export function enabledOnlineContent(boxIds: readonly string[]): OnlineEnabledCo
   const allowedNemeses = new Set(selected.flatMap(box => box.nemeses))
   const allowedSets = new Set(selected.flatMap(box => box.marketSets))
   return {
-    mages: Object.keys(MAGES).filter(mage => allowedMages.has(mage)),
-    nemeses: Object.keys(NEMESES).filter(nemesis => allowedNemeses.has(nemesis)),
-    marketSets: MARKET_EXPANSION_SETS.filter(set => allowedSets.has(set)),
+    mages: Object.keys(MAGES).filter(mage => allowedMages.has(mage) && !isHiddenMage(mage)),
+    nemeses: Object.keys(NEMESES).filter(nemesis => allowedNemeses.has(nemesis) && !isHiddenNemesis(nemesis)),
+    marketSets: MARKET_EXPANSION_SETS.filter(set => allowedSets.has(set) && !isHiddenMarketSet(set)),
     boxes: selected.map(box => box.id),
   }
 }

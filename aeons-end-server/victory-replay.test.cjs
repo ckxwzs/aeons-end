@@ -33,7 +33,7 @@ function chooseVictoryAction(state) {
 }
 
 test('a standard two-Mage victory replays from the exported commands without changing the initial game', () => {
-  let state = createMatch({ mages: ['xaxos', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 27);
+  let state = createMatch({ mages: ['xaxos', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 62);
   assert.equal(state.game.nemesis.hp, 70);
   for (let i = 0; i < 450 && !state.game.gameOver; i++) {
     const { seat, command } = chooseVictoryAction(state);

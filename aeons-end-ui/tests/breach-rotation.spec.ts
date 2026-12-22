@@ -1,16 +1,12 @@
 import { test, expect, type Page } from '@playwright/test'
-import { openSavedGames, selectMage, selectNemesis } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 test.use({ viewport: { width: 1920, height: 1000 } })
 
-async function resetSetup(page: Page) {
+async function startBreachGame(page: Page, mage: string) {
   await page.addInitScript(() => { Math.random = () => 0 })
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('tab', { name: 'Wave 9', exact: true }).first().click()
-  await page.getByRole('tab', { name: 'Wave 1', exact: true }).last().click()
-  await selectNemesis(page, 'rageborne')
+  await startGameWithMages(page, [mage, 'jian'])
+  await resolveStartupInterrupts(page)
 }
 
 async function resolveStartupInterrupts(page: Page) {
@@ -52,11 +48,7 @@ async function focusUniqueBreach(
   focusesToOpen = 0,
   initialRotation = 0,
 ) {
-  await resetSetup(page)
-  await selectMage(page, 1, mage)
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
+  await startBreachGame(page, mage)
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
@@ -101,11 +93,7 @@ async function focusUniqueBreach(
 
 
 test('Breach artwork follows focus direction instead of the focus counter', async ({ page }) => {
-  await resetSetup(page)
-  await selectMage(page, 1, 'remnant')
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
+  await startBreachGame(page, 'remnant')
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
@@ -131,11 +119,7 @@ test('Breach artwork follows focus direction instead of the focus counter', asyn
 })
 
 test('switching Mage views does not animate Breaches as if they changed state', async ({ page }) => {
-  await resetSetup(page)
-  await selectMage(page, 1, 'qu')
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
+  await startBreachGame(page, 'qu')
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
@@ -179,11 +163,7 @@ test('switching Mage views does not animate Breaches as if they changed state', 
 })
 
 test('Breach focus rotates clockwise and opening flips around its facing axis', async ({ page }) => {
-  await resetSetup(page)
-  await selectMage(page, 1, 'remnant')
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
+  await startBreachGame(page, 'remnant')
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
@@ -228,11 +208,7 @@ test('Breach focus rotates clockwise and opening flips around its facing axis', 
 })
 
 test('automatic end waits for Breach focus before starting sequential discard flights', async ({ page }) => {
-  await resetSetup(page)
-  await selectMage(page, 1, 'remnant')
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
+  await startBreachGame(page, 'remnant')
 
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
@@ -286,13 +262,8 @@ test('automatic end waits for Breach focus before starting sequential discard fl
   await expect(phase).not.toHaveText('Discard Phase · Card Order')
 })
 
-test('resuming a one-focus Rift IV save repairs it to the two-focus opening rule', async ({ page }) => {
-  await resetSetup(page)
-  await selectMage(page, 1, 'remnant')
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
-  await resolveStartupInterrupts(page)
-
+test('a legacy save with hidden Remnant content is rejected instead of truncating cards', async ({ page }) => {
+  await startBreachGame(page, 'remnant')
   await page.keyboard.press('Control+d')
   const stateField = page.locator('.debug-panel textarea')
   await expect(stateField).toBeVisible()
@@ -304,13 +275,6 @@ test('resuming a one-focus Rift IV save repairs it to the two-focus opening rule
   legacyRiftIV.focusToOpen = 1
   legacyRiftIV.focusCount = 1
   legacyRiftIV.opened = true
-  player.conditionalAetherEarned.breach = 4
-  player.condAetherSpent = {}
-  debugState.selectedPlayer = player.id
-  debugState.phase = 'main'
-  debugState.game.currentTurn = player.id
-  debugState.game.currentPhase = 'main'
-
   const save = {
     id: 'legacy-remnant-rift-save',
     name: 'Legacy Rift Migration',
@@ -327,19 +291,15 @@ test('resuming a one-focus Rift IV save repairs it to the two-focus opening rule
     discardRemaining: [],
     undoStack: [],
   }
-  await page.addInitScript(storedSave => {
-    localStorage.setItem('aeons-end-saves-v3', JSON.stringify([storedSave]))
-  }, save)
-  await page.goto('/?main-menu=1')
-  await openSavedGames(page)
-  await page.locator('.main-menu__save-card').filter({ hasText: 'Legacy Rift Migration' })
-    .locator('.main-menu__save-load').click()
-  const image = page.locator('.breach[data-breach-index="4"] img.breach-token')
-  await expect(image).toHaveAttribute('alt', 'Breach IV closed')
-  await expect(image).toHaveAttribute('style', /rotate\(90deg\)/)
-  const breach = page.locator('.breach[data-breach-index="4"]')
-  const focusButton = breach.getByRole('button', { name: 'Focus Breach IV for 4 Aether', exact: true })
-  await expect(focusButton).toBeVisible()
-  await focusButton.click()
-  await expect(image).toHaveAttribute('alt', 'Breach IV open')
+  await page.goto('/?main-menu=1&lang=en')
+  await page.evaluate(saved => localStorage.setItem('aeons-end-saves-v3', JSON.stringify([saved])), save)
+  await page.reload()
+  await expect(page.locator('[data-hidden-saves-notice]')).toBeVisible()
+  await expect(page.locator('[data-hidden-saves-notice]')).toContainText('hidden Season 9 content')
+  await expect(page.locator('.main-menu__save-card')).toHaveCount(0)
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('aeons-end-saves-v3') ?? '[]'))
+  expect(stored).toHaveLength(1)
+  await page.locator('[data-clear-hidden-saves]').click()
+  await expect(page.locator('[data-hidden-saves-notice]')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('aeons-end-saves-v3'))).toBeNull()
 })

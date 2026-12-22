@@ -19,36 +19,42 @@ import {
   collectCodexNemesisSpecialCardIds,
   resolveCodexNemesisType,
 } from '../src/game/codex'
+import { HIDDEN_CARD_IDS } from '../src/game/content-visibility'
 
 test('codex data covers every released card exactly once', () => {
-  expect(CODEX_MAGES).toHaveLength(22)
-  expect(CODEX_NEMESES).toHaveLength(12)
-  expect(CODEX_DEFAULT_NEMESES).toHaveLength(11)
-  expect(CODEX_DEFAULT_NEMESES.some(entry => entry.type === 'crooked_mask_core')).toBe(false)
-  expect(CODEX_DEFAULT_NEMESES.some(entry => entry.type === 'crooked_mask')).toBe(true)
+  expect(CODEX_MAGES).toHaveLength(12)
+  expect(CODEX_NEMESES).toHaveLength(7)
+  expect(CODEX_DEFAULT_NEMESES).toHaveLength(7)
+  expect(CODEX_DEFAULT_NEMESES.some(entry => entry.type === 'crooked_mask_core')).toBe(true)
+  expect(CODEX_DEFAULT_NEMESES.some(entry => entry.type === 'crooked_mask')).toBe(false)
   expect(CODEX_NEMESIS_BY_TYPE.crooked_mask_core).toBeTruthy()
-  expect(resolveCodexNemesisType('crooked_mask_core')).toBe('crooked_mask')
-  expect(codexNemesisAliasTypes('crooked_mask')).toEqual(['crooked_mask_core'])
-  expect(CODEX_ALL_CARD_IDS).toHaveLength(335)
-  expect(new Set(CODEX_ALL_CARD_IDS).size).toBe(335)
+  expect(CODEX_NEMESIS_BY_TYPE.crooked_mask).toBeUndefined()
+  expect(resolveCodexNemesisType('crooked_mask_core')).toBe('crooked_mask_core')
+  expect(codexNemesisAliasTypes('crooked_mask_core')).toEqual([])
+  expect(CODEX_ALL_CARD_IDS).toHaveLength(162)
+  expect(new Set(CODEX_ALL_CARD_IDS).size).toBe(162)
 
   const engineCards = [...new Set([
     ...Object.keys(INITIAL_CARDS),
     ...Object.keys(ALL_MARKET_CARDS),
     ...Object.keys(ALL_NEMESIS_CARDS),
   ])].sort()
-  expect([...CODEX_ALL_CARD_IDS].sort()).toEqual(engineCards)
+  expect(HIDDEN_CARD_IDS.size).toBe(173)
+  const expectedVisibleCardIds = engineCards.filter(cardId => !HIDDEN_CARD_IDS.has(cardId))
+  expect(expectedVisibleCardIds).toHaveLength(162)
+  expect([...CODEX_ALL_CARD_IDS].sort()).toEqual(expectedVisibleCardIds)
+  expect(CODEX_ALL_CARD_IDS.some(cardId => HIDDEN_CARD_IDS.has(cardId))).toBe(false)
 
   const counts = Object.fromEntries(CODEX_CARD_GROUPS.map(group => [group.category, group.cardIds.length]))
   expect(counts).toEqual({
-    gem: 18,
-    relic: 21,
-    spell: 40,
-    basic: 4,
-    upgrade: 5,
-    trinket: 5,
-    mage_unique: 51,
-    nemesis: 191,
+    gem: 9,
+    relic: 10,
+    spell: 23,
+    basic: 2,
+    upgrade: 0,
+    trinket: 0,
+    mage_unique: 12,
+    nemesis: 106,
   })
 
   for (const nemesis of CODEX_NEMESES) {
@@ -58,10 +64,12 @@ test('codex data covers every released card exactly once', () => {
   const rageborne = CODEX_NEMESES.find(entry => entry.type === 'rageborne')!
   expect(rageborne.strikeCardIds).toHaveLength(6)
   expect(rageborne.specialCardIds).toHaveLength(0)
-  const crookedMask = CODEX_NEMESES.find(entry => entry.type === 'crooked_mask')!
+  const crookedMask = CODEX_NEMESES.find(entry => entry.type === 'crooked_mask_core')!
   expect(crookedMask.specialCardIds).toHaveLength(11)
-  const oracle = CODEX_NEMESES.find(entry => entry.type === 'oracle_of_filth')!
-  expect(oracle.specialCardIds).toEqual(expect.arrayContaining(['pupil_of_oblivion', 'abyssal_vial', 'vortex_blast']))
+  expect(crookedMask.specialCardIds).toContain('blind_abandon')
+  expect(CODEX_NEMESES.some(entry => entry.type === 'oracle_of_filth')).toBe(false)
+  expect(CODEX_NEMESES.some(entry => entry.type === 'crooked_mask')).toBe(false)
+  expect(CODEX_NEMESES.some(entry => entry.type === 'the_timeless')).toBe(false)
 
   for (const type of ['nym', 'reeve', 'zhana', 'malastar']) {
     expect(MAGES[type]).toBeTruthy()
@@ -85,7 +93,9 @@ test('codex data covers every released card exactly once', () => {
   expect(nemesisCards.cardIds).toEqual(expect.arrayContaining(['orp', 'yud', 'zom', 'tainted_jade']))
 
   const basicTotal = CODEX_TIERS.reduce((sum, tier) => sum + CODEX_BASIC_NEMESIS_BY_TIER[tier].length, 0)
-  expect(basicTotal).toBe(44)
+  expect(basicTotal).toBe(22)
+  expect(CODEX_TIERS.flatMap(tier => CODEX_BASIC_NEMESIS_BY_TIER[tier])).toContain('obliterate')
+  expect(CODEX_TIERS.flatMap(tier => CODEX_BASIC_NEMESIS_BY_TIER[tier])).not.toContain('obliterate_btb')
 
   for (const mage of CODEX_MAGES) {
     expect(mage.uniqueCardIds.length).toBeGreaterThan(0)
@@ -94,7 +104,7 @@ test('codex data covers every released card exactly once', () => {
 })
 
 test('collecting Nemesis special cards does not consume global randomness', () => {
-  const definition = NEMESES.twice_dead_prophet
+  const definition = NEMESES.crooked_mask_core
   const originalRandom = Math.random
   let randomCalls = 0
   Math.random = () => {
@@ -107,7 +117,7 @@ test('collecting Nemesis special cards does not consume global randomness', () =
       CODEX_TIERS.flatMap(tier => definition.uniqueCardIdsByTier[tier]),
       definition.strikeCardIds,
     )
-    expect(ids).toContain('prophecy_of_ruin')
+    expect(ids).toContain('blind_abandon')
   } finally {
     Math.random = originalRandom
   }
@@ -127,15 +137,15 @@ test('main menu opens the compendium and browses Nemeses, Mages and every card',
   const dialog = page.locator('dialog[data-codex-dialog]')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('heading', { name: 'Compendium', exact: true })).toBeVisible()
-  await expect(dialog.locator('[data-codex-summary]')).toHaveText('11 Nemeses · 22 Mages · 335 cards')
+  await expect(dialog.locator('[data-codex-summary]')).toHaveText('7 Nemeses · 12 Mages · 162 cards')
 
   await expect(dialog.locator('[data-codex-tab="nemeses"]')).toHaveAttribute('aria-selected', 'true')
-  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(11)
-  await expect(dialog.locator('[data-codex-nemesis="crooked_mask_core"]')).toHaveCount(0)
-  const crookedMask = dialog.locator('[data-codex-nemesis="crooked_mask"]')
+  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(7)
+  await expect(dialog.locator('[data-codex-nemesis="crooked_mask"]')).toHaveCount(0)
+  const crookedMask = dialog.locator('[data-codex-nemesis="crooked_mask_core"]')
   await expect(crookedMask.getByRole('heading', { name: 'Crooked Mask', exact: true })).toBeVisible()
-  await expect(crookedMask).toContainText('Wave 9')
-  await expect(crookedMask.locator('[data-codex-nemesis-toggle="crooked_mask"]')).toHaveAttribute('aria-expanded', 'false')
+  await expect(crookedMask).toContainText('Wave 1')
+  await expect(crookedMask.locator('[data-codex-nemesis-toggle="crooked_mask_core"]')).toHaveAttribute('aria-expanded', 'false')
 
   const rageborne = dialog.locator('[data-codex-nemesis="rageborne"]')
   await expect(rageborne.getByRole('heading', { name: 'Rageborne' })).toBeVisible()
@@ -156,7 +166,7 @@ test('main menu opens the compendium and browses Nemeses, Mages and every card',
 
   const basicToggle = dialog.locator('[data-codex-basic-toggle]')
   await expect(basicToggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(dialog.locator('[data-codex-basic] [data-codex-card]')).toHaveCount(44)
+  await expect(dialog.locator('[data-codex-basic] [data-codex-card]')).toHaveCount(22)
   await expect(dialog.locator('[data-codex-basic] [data-codex-card]').first()).toBeHidden()
   await basicToggle.click()
   await expect(basicToggle).toHaveAttribute('aria-expanded', 'true')
@@ -164,8 +174,8 @@ test('main menu opens the compendium and browses Nemeses, Mages and every card',
   await basicToggle.click()
   await expect(basicToggle).toHaveAttribute('aria-expanded', 'false')
 
-  await expect(dialog.locator('[data-codex-nemesis="crooked_mask"] [data-codex-special] [data-codex-card]')).toHaveCount(11)
-  await expect(dialog.locator('[data-codex-nemesis="oracle_of_filth"] [data-codex-special] [data-codex-card]')).toHaveCount(3)
+  await expect(dialog.locator('[data-codex-nemesis="crooked_mask_core"] [data-codex-special] [data-codex-card]')).toHaveCount(11)
+  await expect(dialog.locator('[data-codex-nemesis="oracle_of_filth"]')).toHaveCount(0)
   await expect(dialog.locator('[data-codex-nemesis="horde_crone"] [data-codex-special] [data-codex-card]')).toHaveCount(3)
   await dialog.locator('[data-codex-nemesis-toggle="horde_crone"]').click()
   await expect(dialog.locator('[data-codex-nemesis="horde_crone"] [data-codex-special] [data-codex-card="orp"]')).toBeVisible()
@@ -178,20 +188,24 @@ test('main menu opens the compendium and browses Nemeses, Mages and every card',
 
   await dialog.locator('[data-codex-search]').fill('crooked_mask_core')
   await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(1)
-  await expect(dialog.locator('[data-codex-nemesis="crooked_mask"]')).toBeVisible()
-  await expect(dialog.locator('[data-codex-nemesis-toggle="crooked_mask"]')).toHaveAttribute('aria-expanded', 'true')
-  await expect(dialog.locator('[data-codex-nemesis="crooked_mask"] [data-codex-special]')).toBeVisible()
+  await expect(dialog.locator('[data-codex-nemesis="crooked_mask_core"]')).toBeVisible()
+  await expect(dialog.locator('[data-codex-nemesis-toggle="crooked_mask_core"]')).toHaveAttribute('aria-expanded', 'true')
+  await expect(dialog.locator('[data-codex-nemesis="crooked_mask_core"] [data-codex-special]')).toBeVisible()
+  await dialog.locator('[data-codex-search]').fill('oracle_of_filth')
+  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(0)
+  await dialog.locator('[data-codex-search]').fill('the_timeless')
+  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(0)
   await dialog.locator('[data-codex-search]').fill('horde_crone')
   await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(1)
   await expect(dialog.locator('[data-codex-nemesis-toggle="horde_crone"]')).toHaveAttribute('aria-expanded', 'true')
   await expect(dialog.locator('[data-codex-nemesis="horde_crone"] [data-codex-card="orp"]')).toBeVisible()
   await dialog.locator('[data-codex-search]').fill('')
-  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(11)
+  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(7)
   await expect(dialog.locator('[data-codex-nemesis-toggle="horde_crone"]')).toHaveAttribute('aria-expanded', 'false')
 
   await dialog.locator('[data-codex-tab="mages"]').click()
   await expect(dialog.locator('[data-codex-tab="mages"]')).toHaveAttribute('aria-selected', 'true')
-  await expect(dialog.locator('[data-codex-mage]')).toHaveCount(22)
+  await expect(dialog.locator('[data-codex-mage]')).toHaveCount(12)
   const jian = dialog.locator('[data-codex-mage="jian"]')
   await expect(jian.getByRole('heading', { name: 'Jian' })).toBeVisible()
   await expect(jian).toContainText('Black Mirror')
@@ -201,19 +215,25 @@ test('main menu opens the compendium and browses Nemeses, Mages and every card',
   await expect(nym.getByRole('heading', { name: 'Nym' })).toBeVisible()
 
   await dialog.locator('[data-codex-tab="cards"]').click()
-  await expect(dialog.locator('[data-codex-card]')).toHaveCount(335)
-  await expect(dialog.locator('[data-codex-card-count]')).toHaveText('335 cards')
+  await expect(dialog.locator('[data-codex-card]')).toHaveCount(162)
+  await expect(dialog.locator('[data-codex-card-count]')).toHaveText('162 cards')
+  await expect(dialog.locator('[data-codex-card="wave9_crystal"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-codex-card="nook"]')).toHaveCount(0)
   await dialog.locator('[data-codex-category="gem"]').click()
-  await expect(dialog.locator('[data-codex-card]')).toHaveCount(18)
+  await expect(dialog.locator('[data-codex-card]')).toHaveCount(9)
   await expect(dialog.locator('[data-codex-card="jade"]')).toBeVisible()
+  await expect(dialog.locator('[data-codex-card="atomized_ash"]')).toHaveCount(0)
   await dialog.locator('[data-codex-category="spell"]').click()
-  await expect(dialog.locator('[data-codex-card]')).toHaveCount(40)
+  await expect(dialog.locator('[data-codex-card]')).toHaveCount(23)
   await dialog.locator('[data-codex-category="all"]').click()
   await dialog.locator('[data-codex-search]').fill('jade')
   await expect(dialog.locator('[data-codex-card]')).toHaveCount(2)
   await expect(dialog.locator('[data-codex-card="jade"]')).toBeVisible()
   await expect(dialog.locator('[data-codex-card="tainted_jade"]')).toBeVisible()
   await expect(dialog.locator('[data-codex-card-count]')).toHaveText('2 cards')
+  await dialog.locator('[data-codex-search]').fill('nook')
+  await expect(dialog.locator('[data-codex-card]')).toHaveCount(0)
+  await dialog.locator('[data-codex-search]').fill('')
 
   await dialog.locator('[data-codex-card="jade"]').click()
   const preview = page.locator('dialog[data-codex-preview]')
@@ -240,10 +260,11 @@ test('compendium localizes into Chinese and previews Mages and Nemeses', async (
 
   const dialog = page.locator('dialog[data-codex-dialog]')
   await expect(dialog.getByRole('heading', { name: '图鉴', exact: true })).toBeVisible()
-  await expect(dialog.locator('[data-codex-summary]')).toHaveText('天罚 11 · 法师 22 · 卡牌 335')
+  await expect(dialog.locator('[data-codex-summary]')).toHaveText('天罚 7 · 法师 12 · 卡牌 162')
   await expect(dialog.locator('[data-codex-tab="nemeses"]')).toHaveText('天罚')
-  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(11)
-  await expect(dialog.locator('[data-codex-nemesis="crooked_mask_core"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-codex-nemesis]')).toHaveCount(7)
+  await expect(dialog.locator('[data-codex-nemesis="crooked_mask"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-codex-nemesis="crooked_mask_core"]')).toHaveCount(1)
 
   const rageborne = dialog.locator('[data-codex-nemesis="rageborne"]')
   await expect(rageborne.getByRole('heading', { name: '狂怒之裔' })).toBeVisible()
@@ -291,12 +312,12 @@ test('compendium fits a narrow mobile viewport', async ({ page }) => {
   expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 
   await dialog.locator('[data-codex-tab="mages"]').click()
-  await expect(dialog.locator('[data-codex-mage]')).toHaveCount(22)
+  await expect(dialog.locator('[data-codex-mage]')).toHaveCount(12)
   const body = dialog.locator('[data-codex-panel]')
   expect(await body.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 
   await dialog.locator('[data-codex-tab="cards"]').click()
-  await expect(dialog.locator('[data-codex-card]')).toHaveCount(335)
+  await expect(dialog.locator('[data-codex-card]')).toHaveCount(162)
   expect(await body.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
 })
 
@@ -308,10 +329,12 @@ test('compendium season tab browses every wiki box and marks available entries',
   await expect(dialog).toBeVisible()
   await dialog.locator('[data-codex-tab="expansions"]').click()
   await expect(dialog.locator('[data-codex-expansion-summary]')).toHaveText(
-    '10 seasons · 30 boxes · 104 Mages · 73 Nemeses',
+    '9 seasons · 27 boxes · 94 Mages · 66 Nemeses',
   )
-  await expect(dialog.locator('[data-codex-season]')).toHaveCount(10)
-  await expect(dialog.locator('[data-codex-box]')).toHaveCount(30)
+  await expect(dialog.locator('[data-codex-season]')).toHaveCount(9)
+  await expect(dialog.locator('[data-codex-box]')).toHaveCount(27)
+  await expect(dialog.locator('[data-codex-season="9"]')).toHaveCount(0)
+  await expect(dialog.locator('[data-codex-box="beyond_the_breach"]')).toHaveCount(0)
 
   const core = dialog.locator('[data-codex-box="aeons_end"]')
   await expect(core).toHaveAttribute('data-codex-box-status', 'available')
@@ -331,15 +354,12 @@ test('compendium season tab browses every wiki box and marks available entries',
   await page.keyboard.press('Escape')
   await expect(preview).toBeHidden()
 
-  await expect(core.locator('[data-codex-roster-nemesis="crooked_mask"]')).toHaveCount(1)
-  await expect(core.locator('[data-codex-roster-nemesis="crooked_mask_core"]')).toHaveCount(0)
-  const beyondTheBreach = dialog.locator('[data-codex-box="beyond_the_breach"]')
-  await expect(beyondTheBreach.locator('[data-codex-roster-nemesis="crooked_mask"]')).toHaveCount(1)
-  await expect(beyondTheBreach.locator('[data-codex-roster-nemesis="crooked_mask_core"]')).toHaveCount(0)
-  await core.locator('[data-codex-roster-nemesis="crooked_mask"]').click()
+  await expect(core.locator('[data-codex-roster-nemesis="crooked_mask_core"]')).toHaveCount(1)
+  await expect(core.locator('[data-codex-roster-nemesis="crooked_mask"]')).toHaveCount(0)
+  await core.locator('[data-codex-roster-nemesis="crooked_mask_core"]').click()
   await expect(preview).toBeVisible()
   await expect(preview.getByRole('heading', { name: 'Crooked Mask', exact: true })).toBeVisible()
-  await expect(preview).toContainText('Wave 9')
+  await expect(preview).toContainText('Wave 1')
   await page.keyboard.press('Escape')
   await expect(preview).toBeHidden()
 

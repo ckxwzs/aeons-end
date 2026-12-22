@@ -53,14 +53,74 @@ const RAW_BOXES = [
   },
 ];
 
-const BOXES = RAW_BOXES.map((box) => ({
-  id: box.id,
-  season: box.season,
-  mages: box.mages.filter((id) => Object.prototype.hasOwnProperty.call(data.MAGES, id)),
-  nemeses: box.nemeses.filter((id) => Object.prototype.hasOwnProperty.call(data.NEMESES, id)),
-  marketSets: box.marketSets.filter((set) => data.MARKET_EXPANSION_SETS.includes(set)),
-  basicNemesisWaves: [...(box.basicNemesisWaves || [])],
-}));
+const HIDDEN_SEASON_IDS = new Set(['9']);
+const HIDDEN_RAW_BOXES = RAW_BOXES.filter((box) => HIDDEN_SEASON_IDS.has(String(box.season)));
+const HIDDEN_EXPANSION_IDS = new Set(HIDDEN_RAW_BOXES.map((box) => box.id));
+const HIDDEN_MAGE_IDS = new Set(HIDDEN_RAW_BOXES.flatMap((box) => box.mages));
+const HIDDEN_NEMESIS_IDS = new Set(HIDDEN_RAW_BOXES.flatMap((box) => box.nemeses));
+const HIDDEN_MARKET_SETS = new Set(HIDDEN_RAW_BOXES.flatMap((box) => box.marketSets));
+const HIDDEN_BASIC_WAVES = new Set(HIDDEN_RAW_BOXES.flatMap((box) => box.basicNemesisWaves || []));
+const HIDDEN_CARD_IDS = new Set([
+  ...Object.keys(data.WAVE9_INITIAL_CARDS || {}),
+  ...Object.keys(data.WAVE9_MARKET_CARDS || {}),
+  ...Object.keys(data.WAVE9_NEMESIS_CARDS || {}),
+  ...Object.keys(data.WAVE9_BASIC_NEMESIS_CARDS || {}),
+  ...Object.values(data.ALL_MARKET_CARDS || {})
+    .filter((card) => card.set && (HIDDEN_MARKET_SETS.has(card.set) || /^wave9(?:_|$)/.test(card.set)))
+    .map((card) => card.id),
+]);
+
+function isHiddenExpansion(id) {
+  return HIDDEN_EXPANSION_IDS.has(id);
+}
+
+function isHiddenMage(id) {
+  const definition = data.MAGES[id];
+  return HIDDEN_MAGE_IDS.has(id) || (!!definition && definition.wave === 9);
+}
+
+function isHiddenNemesis(id) {
+  const definition = data.NEMESES[id];
+  return HIDDEN_NEMESIS_IDS.has(id) || (!!definition && definition.wave === 9);
+}
+
+function isHiddenMarketSet(set) {
+  return HIDDEN_MARKET_SETS.has(set) || /^wave9(?:_|$)/.test(String(set));
+}
+
+function isHiddenCard(cardId) {
+  return HIDDEN_CARD_IDS.has(cardId);
+}
+
+function usesHiddenContent({ mages = [], nemesis } = {}) {
+  return mages.some(isHiddenMage) || isHiddenNemesis(nemesis);
+}
+
+function visibleBasicNemesisPool() {
+  return cloneBasicPool(data.WAVE1_BASIC_NEMESIS_CARDS_BY_TIER);
+}
+
+const VISIBLE_PREFERRED_CROOKED_MASK_ID = HIDDEN_NEMESIS_IDS.has('crooked_mask')
+  && !HIDDEN_NEMESIS_IDS.has('crooked_mask_core')
+  ? 'crooked_mask_core'
+  : 'crooked_mask';
+
+const BOXES = RAW_BOXES.map((box) => {
+  const visibleBox = !HIDDEN_EXPANSION_IDS.has(box.id);
+  const nemeses = box.nemeses
+    .map((id) => (visibleBox && id === PREFERRED_CROOKED_MASK_ID && HIDDEN_NEMESIS_IDS.has(id)
+      ? VISIBLE_PREFERRED_CROOKED_MASK_ID
+      : id))
+    .filter((id) => Object.prototype.hasOwnProperty.call(data.NEMESES, id));
+  return {
+    id: box.id,
+    season: box.season,
+    mages: box.mages.filter((id) => Object.prototype.hasOwnProperty.call(data.MAGES, id)),
+    nemeses,
+    marketSets: box.marketSets.filter((set) => data.MARKET_EXPANSION_SETS.includes(set)),
+    basicNemesisWaves: [...(box.basicNemesisWaves || [])],
+  };
+});
 
 const BOX_BY_ID = new Map(BOXES.map((box) => [box.id, box]));
 
@@ -109,6 +169,20 @@ function resolveContent(expansionIds) {
 
 module.exports = {
   BOXES,
-  PREFERRED_CROOKED_MASK_ID,
+  PREFERRED_CROOKED_MASK_ID: VISIBLE_PREFERRED_CROOKED_MASK_ID,
   resolveContent,
+  HIDDEN_SEASON_IDS,
+  HIDDEN_EXPANSION_IDS,
+  HIDDEN_MAGE_IDS,
+  HIDDEN_NEMESIS_IDS,
+  HIDDEN_MARKET_SETS,
+  HIDDEN_BASIC_WAVES,
+  HIDDEN_CARD_IDS,
+  isHiddenExpansion,
+  isHiddenMage,
+  isHiddenNemesis,
+  isHiddenMarketSet,
+  isHiddenCard,
+  usesHiddenContent,
+  visibleBasicNemesisPool,
 };

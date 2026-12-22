@@ -65,6 +65,7 @@ export const THE_TERROR_IN_BRASS_NEMESIS_CARDS: Record<string, NemesisCardDef> =
           label: 'Any player suffers 1 damage and discards a Gem',
           labelKey: 'engine.wave9.servantOfBrass.damageAndDiscardGem',
           condition: anyPlayerHasGem,
+          fallbackPriority: 1,
           autoSelectIfSoleAvailable: true,
           effects: [
             { kind: 'deal_player_damage', amount: 1, target: 'any_player', preferTargetWithCardTypesInHand: ['gem'] },

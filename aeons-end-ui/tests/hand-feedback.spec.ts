@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { selectMage } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 import type { GameState } from '../../aeons-end-engine/src/types'
 
 type DebugSnapshot = { game: GameState; phase: string; selectedPlayer: string }
@@ -17,14 +17,7 @@ async function applySnapshot(page: Page, snapshot: DebugSnapshot) {
 }
 
 async function prepareQu(page: Page, form: 'giver' | 'taker', emptyDeck: boolean) {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('tab', { name: 'Wave 9', exact: true }).first().click()
-  await page.getByRole('tab', { name: 'Wave 1', exact: true }).last().click()
-  await selectMage(page, 1, 'qu')
-  await selectMage(page, 2, 'brama')
-  await page.getByRole('button', { name: 'Start Game', exact: true }).click()
+  await startGameWithMages(page, ['qu', 'brama'])
   await expect(page.locator('.turn-transition-shield')).toHaveCount(0)
   if (await page.locator('.nemesis-draw-reveal-screen').isVisible()) {
     await expect(page.locator('.nemesis-draw-flight-scene')).toHaveCount(0)

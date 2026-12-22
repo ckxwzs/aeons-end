@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { selectMage, selectNemesis } from './helpers'
+import { selectNemesis } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 test('empty player and Nemesis piles stay inert without a border', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -7,12 +8,7 @@ test('empty player and Nemesis piles stay inert without a border', async ({ page
   await page.evaluate(() => localStorage.clear())
   await page.evaluate(() => localStorage.setItem('aeonsEnd.gameThemePreference.v1', 'obsidian'))
   await page.reload()
-  await page.getByRole('tab', { name: 'Wave 9', exact: true }).first().click()
-  await page.getByRole('tab', { name: 'Wave 1', exact: true }).last().click()
-  await selectMage(page, 1, 'stake')
-  await selectMage(page, 2, 'brama')
-  await selectNemesis(page, 'rageborne')
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['stake', 'brama'], 'rageborne', undefined, { clearStorage: false })
 
   await page.keyboard.press('Control+d')
   await page.getByRole('button', { name: 'Load Current', exact: true }).click()

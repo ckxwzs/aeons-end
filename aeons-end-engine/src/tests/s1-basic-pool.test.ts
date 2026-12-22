@@ -139,7 +139,35 @@ function testMarketOnlyScenarioUnaffected(): void {
   assertEqual(JSON.stringify(replayed), JSON.stringify(marketOnly), 'A market-only game replays without a pool field')
 }
 
+function testVisiblePoolOmitsTrinketDeck(): void {
+  const scenario = createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 7)
+  scenario.basicNemesisPool = copyPool(WAVE1_BASIC_NEMESIS_CARDS_BY_TIER)
+  const game = createGame(scenario)
+  assertEqual(game.trinketDeck?.length, 0, 'A visible Wave 1 pool setup omits the Wave 9 Trinket deck')
+  assertEqual(game.trinketDeckInstanceIds?.length, 0, 'An omitted Trinket deck creates no card instances')
+  assertEqual(
+    Object.values(game.cardInstanceStates ?? {}).some(state => state.cardId.endsWith('_trinket')),
+    false,
+    'An omitted Trinket deck registers no Trinket card instance state',
+  )
+  const repeat = createGame(JSON.parse(JSON.stringify(scenario)))
+  assertEqual(JSON.stringify(repeat), JSON.stringify(game), 'The same visible seed reproduces the same setup')
+
+  const wave9Scenario = createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 7)
+  wave9Scenario.basicNemesisPool = copyPool(WAVE9_BASIC_NEMESIS_CARDS_BY_TIER)
+  assertEqual(createGame(wave9Scenario).trinketDeck?.length, 13, 'A Wave 9 pool keeps the internal Trinket deck')
+
+  const optedIn = createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 7)
+  optedIn.basicNemesisPool = copyPool(WAVE1_BASIC_NEMESIS_CARDS_BY_TIER)
+  optedIn.includeTrinketDeck = true
+  assertEqual(createGame(optedIn).trinketDeck?.length, 13, 'Explicit opt-in still builds the internal Trinket deck')
+
+  const legacy = createGame(createMultiPlayerScenario(['jian', 'brama'], 'rageborne', 'standard', 7))
+  assertEqual(legacy.trinketDeck?.length, 13, 'Legacy replay scenarios keep their historical Trinket deck')
+}
+
 testPooledDecksByPlayerCount()
 testMixedPoolKeepsSeedOrder()
 testMarketOnlyScenarioUnaffected()
+testVisiblePoolOmitsTrinketDeck()
 console.log('Season 1 Basic Nemesis pool tests passed')

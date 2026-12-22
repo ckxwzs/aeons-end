@@ -117,7 +117,7 @@ function staticReleasePlugin(gameVersion: string, pagesBuild: boolean): Plugin {
 export default defineConfig(({ mode }) => {
   const rootDir = fileURLToPath(new URL('.', import.meta.url))
   const env = loadEnv(mode, rootDir, 'VITE_')
-  const gameVersion = process.env.VITE_GAME_VERSION || env.VITE_GAME_VERSION || 'preview-13'
+  const gameVersion = process.env.VITE_GAME_VERSION || env.VITE_GAME_VERSION || 'preview-15'
   const isPages = mode === 'pages'
   const isStatic = mode === 'static' || isPages
 

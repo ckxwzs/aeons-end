@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame, resolveEffects } from '../../aeons-end-engine/src/engine'
 import type { CardEffect } from '../../aeons-end-engine/src/types'
@@ -53,7 +54,7 @@ async function gameSnapshot(page: Page): Promise<string> {
 }
 
 async function resumeDecision(page: Page, effects: CardEffect[]): Promise<{ id: string }> {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   game.currentTurn = player.id
   game.currentPhase = 'main'
@@ -117,7 +118,7 @@ test('context help describes the current main phase, keeps shortcuts, switches l
 test('Nemesis help shows only the current opponent’s additional loss conditions', async ({ page }) => {
   await startFixedMainPhase(page)
   for (const type of ['rageborne', 'prince_of_gluttons', 'crooked_mask', 'oracle_of_filth', 'the_timeless', 'twice_dead_prophet', 'the_terror_in_brass']) {
-    const game = createGame(createTwoPlayerScenario(['jian', 'brama'], type))
+    const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], type))
     await applyDebugState(page, current => {
       current.game = game
       current.phase = 'main'

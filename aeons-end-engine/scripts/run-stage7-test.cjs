@@ -63,6 +63,7 @@ require(path.join(outputDir, 'tests', 'replay.test.js'))
 require(path.join(outputDir, 'tests', 'replay-rageborne.test.js'))
 require(path.join(outputDir, 'tests', 'multiplayer.test.js'))
 require(path.join(outputDir, 'tests', 'difficulty.test.js'))
+require(path.join(outputDir, 'tests', 's9-mage-audit13.test.js'))
 for (const file of fs.readdirSync(path.join(outputDir, 'tests')).sort()) {
   if (/^s1-.*\.test\.js$/.test(file)) require(path.join(outputDir, 'tests', file))
 }

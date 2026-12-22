@@ -2,6 +2,8 @@
 
 本目录提供正式本地启动器 `Play.bat` 与 `launch.cjs`，默认保持**仅本机回环**，并支持显式选择的普通局域网（LAN）地址以及可选的 Tailscale Serve 反向代理到回环。启动器不会自动修改防火墙、路由器、网络接口或任何系统网络设置。
 
+> 源码仓库中的命令示例使用仓库根目录下的 `launcher/` 路径（如 `node launcher/launch.cjs`）。发布包根目录已经包含 `Play.bat` 与 `launch.cjs`，请在包根直接运行 `Play.bat` 或 `node launch.cjs`，不要加 `launcher/` 前缀；包内玩家说明见包根 `README.md`。
+
 ## 前置构建
 
 在 `aeons-end-ui` 目录执行正常生产构建：
@@ -16,9 +18,9 @@ npm --prefix aeons-end-ui run build
 npm --prefix aeons-end-engine run build
 ```
 
-客户端构建版本固定来自构建期的 `import.meta.env.VITE_GAME_VERSION || 'preview-13'`，不读取运行时配置，界面标记版本来源为 `build`。启动服务端/启动器时若需要改版本号，请使用同一个 `VITE_GAME_VERSION` 环境变量；非回环代理连接缺少或使用不匹配的版本会在建房前被拒绝，旧纯回环客户端仍兼容缺省版本。版本不一致时客户端会收到 `VERSION_MISMATCH` 并显示双语错误提示，不会进入房间。
+客户端构建版本固定来自构建期的 `import.meta.env.VITE_GAME_VERSION || 'preview-15'`（玩家界面显示 `Preview 15`），不读取运行时配置，界面标记版本来源为 `build`。启动服务端/启动器时若需要改版本号，请使用同一个 `VITE_GAME_VERSION` 环境变量；非回环代理连接缺少或使用不匹配的版本会在建房前被拒绝，旧纯回环客户端仍兼容缺省版本。版本不一致时客户端会收到 `VERSION_MISMATCH` 并显示双语错误提示（提示所有设备更新到同一版本包），不会进入房间。
 
-构建版本、`version.json` 与联机版本握手保持 `preview-13`：打包前不要设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 仍为 `preview-13`。
+Preview 15 的构建版本、`version.json` 与联机版本握手为 `preview-15`：打包前不要设置 `VITE_GAME_VERSION`，启动器 `DEFAULT_VERSION` 为 `preview-15`。`preview-14` 及其之前的发布包内部为 `preview-13`，与 `preview-15` 内容池和握手不同，不能混用；旧发布包不能直接推送或替代当前构建。
 
 ## 默认：仅本机回环
 
@@ -105,6 +107,8 @@ node scripts/verify-static-runtime.mjs
 ```
 
 `launcher/launcher.test.cjs` 覆盖 `--pages-origin` 精确 Origin/Host 配对与版本握手。
+
+第三方许可声明：源码树位于 `aeons-end-ui/public/THIRD-PARTY-NOTICES.txt` 与 `aeons-end-ui/public/licenses/`（Vue、ws 的 MIT 许可原文），构建时会复制到 `dist*` 根目录并随发布包分发；房主包同时保留 `aeons-end-server/node_modules/ws/LICENSE`。
 
 UI 定向回归（需本机 Chromium）：
 

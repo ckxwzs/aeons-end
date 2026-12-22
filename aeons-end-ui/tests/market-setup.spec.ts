@@ -1,21 +1,20 @@
 import { expect, test } from '@playwright/test'
-import { ALL_MARKET_CARDS, MAGES, MARKET_EXPANSION_SETS, NEMESES } from '../../aeons-end-engine/src/data'
+import { ALL_MARKET_CARDS, MAGES, NEMESES } from '../../aeons-end-engine/src/data'
+import { VISIBLE_MAGES, VISIBLE_MARKET_SETS, VISIBLE_NEMESES } from '../src/game/content-visibility'
 import { displayMageName } from '../src/game/display-name'
 import { en } from '../src/i18n/messages/en'
 import { zh } from '../src/i18n/messages/zh'
 import { setupFiltersEn, setupFiltersZh } from '../src/i18n/messages/setup-filters'
 import { selectedMageName, selectMage, selectNemesis, setNemesisDifficulty } from './helpers'
 
-const wave1Mages = Object.values(MAGES).filter(mage => (mage.wave ?? 1) === 1)
-const wave9Mages = Object.values(MAGES).filter(mage => mage.wave === 9)
-const wave1Nemeses = Object.values(NEMESES).filter(nemesis => (nemesis.wave ?? 1) === 1)
-const wave9Nemeses = Object.values(NEMESES).filter(nemesis => nemesis.wave === 9)
+const wave1Mages = VISIBLE_MAGES.filter(mage => (mage.wave ?? 1) === 1)
+const wave1Nemeses = VISIBLE_NEMESES.filter(nemesis => (nemesis.wave ?? 1) === 1)
 
 async function setMarketExpansions(page: import('@playwright/test').Page, enabledSets: string[]) {
   const inputs = page.locator('[data-market-expansion]')
   await expect(page.getByRole('group', { name: 'Market expansions', exact: true })).toBeVisible()
-  await expect(inputs).toHaveCount(MARKET_EXPANSION_SETS.length)
-  for (const set of MARKET_EXPANSION_SETS) {
+  await expect(inputs).toHaveCount(VISIBLE_MARKET_SETS.length)
+  for (const set of VISIBLE_MARKET_SETS) {
     if (enabledSets.includes(set)) continue
     const input = page.locator(`[data-market-expansion="${set}"]`)
     if (await input.isChecked()) {
@@ -23,7 +22,7 @@ async function setMarketExpansions(page: import('@playwright/test').Page, enable
       await expect(input).not.toBeChecked()
     }
   }
-  for (const set of MARKET_EXPANSION_SETS) {
+  for (const set of VISIBLE_MARKET_SETS) {
     if (!enabledSets.includes(set)) continue
     const input = page.locator(`[data-market-expansion="${set}"]`)
     if (!(await input.isChecked())) {
@@ -31,7 +30,7 @@ async function setMarketExpansions(page: import('@playwright/test').Page, enable
       await expect(input).toBeChecked()
     }
   }
-  for (const set of MARKET_EXPANSION_SETS) {
+  for (const set of VISIBLE_MARKET_SETS) {
     const input = page.locator(`[data-market-expansion="${set}"]`)
     if (enabledSets.includes(set)) await expect(input).toBeChecked()
     else await expect(input).not.toBeChecked()
@@ -104,11 +103,12 @@ test('Market card picker filters by Wave and shows previews above the modal', as
   await page.locator('.market-slot-card').first().click()
   const waveTabs = page.getByRole('tablist', { name: 'Market Card Wave' })
   await expect(waveTabs.getByRole('tab', { name: 'Wave 1' })).toBeVisible()
-  await waveTabs.getByRole('tab', { name: 'Wave 9' }).click()
+  await expect(waveTabs.getByRole('tab', { name: 'Wave 9' })).toHaveCount(0)
+  await expect(waveTabs.getByRole('tab')).toHaveCount(1)
 
-  const atomizedAsh = page.locator('.market-picker-card').filter({ has: page.locator('img[alt="Atomized Ash"]') })
-  await expect(atomizedAsh).toBeVisible()
-  await atomizedAsh.hover()
+  const jade = page.locator('.market-picker-card').filter({ has: page.locator('img[alt="Jade"]') }).first()
+  await expect(jade).toBeVisible()
+  await jade.hover()
   const preview = page.locator('.card-hover-preview.setup-market-picker-preview')
   await expect(preview).toBeVisible()
   const zIndexes = await page.evaluate(() => ({
@@ -267,7 +267,7 @@ test('Setup Mage and Nemesis mat frames match the rounded image bounds', async (
   }
 })
 
-test('Nemesis setup filters its picker by Wave', async ({ page }) => {
+test('Nemesis setup exposes only visible Wave 1 Nemeses in tabs and picker', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0 })
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
@@ -275,16 +275,20 @@ test('Nemesis setup filters its picker by Wave', async ({ page }) => {
 
   await selectNemesis(page, 'rageborne')
   const nemesisSelect = page.getByRole('status', { name: 'Nemesis', exact: true })
-  await page.getByRole('button', { name: 'Choose Nemesis' }).click()
-  await expect(page.locator('.nemesis-picker-card')).toHaveCount(wave1Nemeses.length)
-  await page.getByRole('button', { name: 'Close Nemesis picker' }).click()
-  await page.getByRole('group', { name: 'Nemesis Wave Tabs' }).getByRole('button', { name: 'Wave 9' }).click()
-  await expect(nemesisSelect).toHaveText('Crooked Mask')
+  const waveTabs = page.getByRole('group', { name: 'Nemesis Wave Tabs' })
+  await expect(waveTabs.getByRole('button', { name: 'Wave 9', exact: true })).toHaveCount(0)
+  await waveTabs.getByRole('button', { name: 'Wave 1', exact: true }).click()
+  const visibleNemesisTypes0 = new Set(VISIBLE_NEMESES.map(nemesis => nemesis.type))
+  const pickedNemesis = await page.evaluate(async () =>
+    (await import('/src/game/useGame.ts')).useGame().state.nemesisType)
+  expect(visibleNemesisTypes0.has(pickedNemesis)).toBe(true)
+  await expect(nemesisSelect).toHaveText(VISIBLE_NEMESES.find(nemesis => nemesis.type === pickedNemesis)!.name)
 
   await page.getByRole('button', { name: 'Choose Nemesis' }).click()
   const pickerTabs = page.getByRole('tablist', { name: 'Nemesis Wave', exact: true })
-  await expect(pickerTabs.getByRole('tab', { name: 'Wave 9' })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.nemesis-picker-card')).toHaveCount(wave9Nemeses.length)
+  await expect(pickerTabs.getByRole('tab', { name: 'Wave 9', exact: true })).toHaveCount(0)
+  await expect(pickerTabs.getByRole('tab', { name: 'Wave 1' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.nemesis-picker-card')).toHaveCount(wave1Nemeses.length)
   await expect(page.getByRole('button', { name: 'Choose Crooked Mask Nemesis' })).toBeVisible()
 })
 
@@ -317,7 +321,7 @@ test('Setup randomizes Mages and Nemesis without changing difficulty', async ({ 
   await expect(page.getByRole('combobox', { name: 'Nemesis Difficulty', exact: true })).toHaveValue('increased')
 })
 
-test('Setup randomizes both Mages on entry and Wave tabs select from their Wave', async ({ page }) => {
+test('Setup randomizes both Mages on entry and Wave tabs select from their visible Wave', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0 })
   await page.goto('/')
   const firstTabs = page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
@@ -327,6 +331,8 @@ test('Setup randomizes both Mages on entry and Wave tabs select from their Wave'
 
   await expect(firstTabs.getByRole('tab', { name: 'Wave 1' })).toHaveAttribute('aria-selected', 'true')
   await expect(secondTabs.getByRole('tab', { name: 'Wave 1' })).toHaveAttribute('aria-selected', 'true')
+  await expect(firstTabs.getByRole('tab', { name: 'Wave 9' })).toHaveCount(0)
+  await expect(secondTabs.getByRole('tab', { name: 'Wave 9' })).toHaveCount(0)
   expect(await selectedMageName(page, 1)).not.toBe(await selectedMageName(page, 2))
 
   await page.getByRole('button', { name: 'Start Game' }).click()
@@ -335,21 +341,22 @@ test('Setup randomizes both Mages on entry and Wave tabs select from their Wave'
   await page.evaluate(() => { Math.random = () => 0.999999 })
   await page.getByRole('button', { name: 'Return to Main Menu' }).click()
   await page.getByRole('button', { name: /Start New Game/ }).click()
-  await expect(firstTabs.getByRole('tab', { name: 'Wave 9' })).toHaveAttribute('aria-selected', 'true')
-  await expect(secondTabs.getByRole('tab', { name: 'Wave 9' })).toHaveAttribute('aria-selected', 'true')
+  await expect(firstTabs.getByRole('tab', { name: 'Wave 1' })).toHaveAttribute('aria-selected', 'true')
+  await expect(secondTabs.getByRole('tab', { name: 'Wave 1' })).toHaveAttribute('aria-selected', 'true')
+  await expect(firstTabs.getByRole('tab', { name: 'Wave 9' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Choose First Mage' }).click()
-  await expect(page.locator('.mage-picker-card')).toHaveCount(wave9Mages.length)
-  await expect(page.locator('.mage-picker-card:enabled')).toHaveCount(wave9Mages.length - 1)
+  await expect(page.locator('.mage-picker-card')).toHaveCount(wave1Mages.length)
+  await expect(page.locator('.mage-picker-card:enabled')).toHaveCount(wave1Mages.length - 1)
   await page.getByRole('button', { name: 'Close Mage picker' }).click()
   await page.getByRole('button', { name: 'Choose Second Mage' }).click()
-  await expect(page.locator('.mage-picker-card:enabled')).toHaveCount(wave9Mages.length - 1)
+  await expect(page.locator('.mage-picker-card:enabled')).toHaveCount(wave1Mages.length - 1)
   await page.getByRole('button', { name: 'Close Mage picker' }).click()
   expect(await selectedMageName(page, 1)).not.toBe(await selectedMageName(page, 2))
 
   await firstTabs.getByRole('tab', { name: 'Wave 1' }).click()
   await expect(firstTabs.getByRole('tab', { name: 'Wave 1' })).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: 'Choose First Mage' }).click()
-  await expect(page.locator('.mage-picker-card:enabled')).toHaveCount(wave1Mages.length)
+  await expect(page.locator('.mage-picker-card:enabled')).toHaveCount(wave1Mages.length - 1)
   await page.getByRole('button', { name: 'Close Mage picker' }).click()
   const wave1Mage = await selectedMageName(page, 1)
   await firstTabs.getByRole('tab', { name: 'Wave 1' }).click()
@@ -401,33 +408,31 @@ test('Setup uses three columns, a visual market grid, and vertical scrolling', a
 })
 
 
-test('Setup pickers expose every implemented Wave 1 and Wave 9 Mage and Nemesis', async ({ page }) => {
+test('Setup pickers expose every visible Wave 1 Mage and Nemesis and no Season 9 entries', async ({ page }) => {
   await page.goto('/?lang=en')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
 
   const firstTabs = page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-  for (const [wave, roster] of [[1, wave1Mages], [9, wave9Mages]] as const) {
-    await firstTabs.getByRole('tab', { name: `Wave ${wave}` }).click()
-    await page.getByRole('button', { name: 'Choose First Mage' }).click()
-    await expect(page.getByRole('dialog', { name: 'Choose Player 1 Mage' })).toBeVisible()
-    await expect(page.locator('.mage-picker-card')).toHaveCount(roster.length)
-    const labels = await page.locator('.mage-picker-card').evaluateAll(cards =>
-      cards.map(card => card.getAttribute('aria-label')))
-    expect(labels.sort()).toEqual(roster.map(mage => `Choose ${displayMageName(mage.type)} Mage`).sort())
-    await page.getByRole('button', { name: 'Close Mage picker' }).click()
-  }
+  await expect(firstTabs.getByRole('tab', { name: 'Wave 9' })).toHaveCount(0)
+  await firstTabs.getByRole('tab', { name: 'Wave 1' }).click()
+  await page.getByRole('button', { name: 'Choose First Mage' }).click()
+  await expect(page.getByRole('dialog', { name: 'Choose Player 1 Mage' })).toBeVisible()
+  await expect(page.locator('.mage-picker-card')).toHaveCount(wave1Mages.length)
+  const labels = await page.locator('.mage-picker-card').evaluateAll(cards =>
+    cards.map(card => card.getAttribute('aria-label')))
+  expect(labels.sort()).toEqual(wave1Mages.map(mage => `Choose ${displayMageName(mage.type)} Mage`).sort())
+  await page.getByRole('button', { name: 'Close Mage picker' }).click()
 
   await page.getByRole('button', { name: 'Choose Nemesis' }).click()
   const nemesisPicker = page.getByRole('dialog', { name: 'Choose Nemesis' })
   await expect(nemesisPicker).toBeVisible()
-  for (const [wave, roster] of [[1, wave1Nemeses], [9, wave9Nemeses]] as const) {
-    await nemesisPicker.getByRole('tab', { name: `Wave ${wave}`, exact: true }).click()
-    await expect(page.locator('.nemesis-picker-card')).toHaveCount(roster.length)
-    const labels = await page.locator('.nemesis-picker-card').evaluateAll(cards =>
-      cards.map(card => card.getAttribute('aria-label')))
-    expect(labels.sort()).toEqual(roster.map(nemesis => `Choose ${nemesis.name} Nemesis`).sort())
-  }
+  await expect(nemesisPicker.getByRole('tab', { name: 'Wave 9', exact: true })).toHaveCount(0)
+  await nemesisPicker.getByRole('tab', { name: 'Wave 1', exact: true }).click()
+  await expect(page.locator('.nemesis-picker-card')).toHaveCount(wave1Nemeses.length)
+  const nemesisLabels = await page.locator('.nemesis-picker-card').evaluateAll(cards =>
+    cards.map(card => card.getAttribute('aria-label')))
+  expect(nemesisLabels.sort()).toEqual(wave1Nemeses.map(nemesis => `Choose ${nemesis.name} Nemesis`).sort())
 })
 
 test('Market expansion labels are provided in English and Chinese', () => {
@@ -449,23 +454,29 @@ test('Setup market expansion toggles restrict slots, picker and rerolls', async 
   await page.goto('/?lang=en')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await setMarketExpansions(page, ['wave1', 'wave9'])
+  await setMarketExpansions(page, ['wave1', 'wave1_depths'])
 
   const wave1 = page.locator('[data-market-expansion="wave1"]')
-  const wave9 = page.locator('[data-market-expansion="wave9"]')
+  const depths = page.locator('[data-market-expansion="wave1_depths"]')
   await expect(wave1).toBeChecked()
-  await expect(wave9).toBeChecked()
+  await expect(depths).toBeChecked()
+  await expect(page.locator('[data-market-expansion="wave9"]')).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Market expansions', exact: true })).toBeVisible()
 
-  await page.locator('.market-slot-card').first().click()
-  await page.getByRole('tablist', { name: 'Market Card Wave' }).getByRole('tab', { name: 'Wave 9' }).click()
-  const wave9Gem = page.locator('.market-picker-card').filter({ has: page.locator('img[alt="Atomized Ash"]') })
-  await expect(wave9Gem).toBeVisible()
-  await wave9Gem.click()
+  const slotsBefore = await page.evaluate(async () =>
+    [...(await import('/src/game/useGame.ts')).useGame().state.marketSlots])
+  const depthsSpell = Object.values(ALL_MARKET_CARDS)
+    .find(card => card.set === 'wave1_depths' && card.type === 'spell' && !slotsBefore.includes(card.id))!
+  expect(depthsSpell).toBeTruthy()
+  await page.locator('.market-slot-card').nth(5).click()
+  await page.getByRole('tablist', { name: 'Market Card Wave' }).getByRole('tab', { name: 'Wave 1' }).click()
+  const depthsCard = page.locator('.market-picker-card').filter({ has: page.locator(`img[alt="${depthsSpell.name}"]`) })
+  await expect(depthsCard).toBeEnabled()
+  await depthsCard.click()
   await page.getByRole('button', { name: 'Close market card picker' }).click()
 
-  await wave9.uncheck()
-  await expect(wave9).not.toBeChecked()
+  await depths.uncheck()
+  await expect(depths).not.toBeChecked()
   await expect(wave1).toBeChecked()
   await expect(wave1).toBeEnabled()
   const allSlotsFromSet = async (set: string) => {
@@ -474,13 +485,14 @@ test('Setup market expansion toggles restrict slots, picker and rerolls', async 
   }
   await expect.poll(() => allSlotsFromSet('wave1')).toBe(true)
 
-  await page.locator('.market-slot-card').first().click()
+  await page.locator('.market-slot-card').nth(5).click()
   const pickerTabs = page.getByRole('tablist', { name: 'Market Card Wave' })
   await expect(pickerTabs.getByRole('tab')).toHaveCount(1)
   await expect(pickerTabs.getByRole('tab', { name: 'Wave 9', exact: true })).toHaveCount(0)
   const pickerAlts = await page.locator('.market-picker-card img').evaluateAll(images =>
     images.map(image => image.getAttribute('alt') ?? ''))
   expect(pickerAlts.length).toBeGreaterThan(0)
+  expect(pickerAlts).not.toContain(depthsSpell.name)
   await page.getByRole('button', { name: 'Close market card picker' }).click()
 
   await page.getByRole('button', { name: 'Refresh semi-random market' }).click()
@@ -496,28 +508,28 @@ test('Setup market expansion toggles restrict slots, picker and rerolls', async 
   expect(saved.game.scenario.marketSetup.sets).toEqual(['wave1'])
 })
 
-test('Solo Setup can turn off Wave 9 directly even when it is the only enabled expansion', async ({ page }) => {
+test('Solo Setup can turn off the only enabled expansion without silently adding hidden or other sets', async ({ page }) => {
   await page.goto('/?lang=en')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await page.getByRole('combobox', { name: 'Player count', exact: true }).selectOption('1')
-  await setMarketExpansions(page, ['wave9'])
+  await setMarketExpansions(page, ['wave1'])
 
   const wave1 = page.locator('[data-market-expansion="wave1"]')
-  const wave9 = page.locator('[data-market-expansion="wave9"]')
   const start = page.getByRole('button', { name: 'Start Game', exact: true })
   const refresh = page.getByRole('button', { name: 'Refresh semi-random market', exact: true })
-  await expect(wave9).toBeChecked()
-  await expect(wave9).toBeEnabled()
+  await expect(wave1).toBeChecked()
+  await expect(wave1).toBeEnabled()
+  await expect(page.locator('[data-market-expansion="wave9"]')).toHaveCount(0)
   await expect.poll(async () => {
     const ids = await displayedMarketSlotIds(page)
-    return ids.length === 9 && new Set(ids).size === 9 && ids.every(id => ALL_MARKET_CARDS[id]?.set === 'wave9')
+    return ids.length === 9 && new Set(ids).size === 9 && ids.every(id => ALL_MARKET_CARDS[id]?.set === 'wave1')
   }).toBe(true)
 
-  await wave9.uncheck()
-  await expect(wave9).not.toBeChecked()
-  await expect(wave9).toBeEnabled()
-  for (const set of MARKET_EXPANSION_SETS) {
+  await wave1.uncheck()
+  await expect(wave1).not.toBeChecked()
+  await expect(wave1).toBeEnabled()
+  for (const set of VISIBLE_MARKET_SETS) {
     const input = page.locator(`[data-market-expansion="${set}"]`)
     await expect(input).not.toBeChecked()
     await expect(input).toBeEnabled()
@@ -529,9 +541,11 @@ test('Solo Setup can turn off Wave 9 directly even when it is the only enabled e
   await expect(page.getByRole('button', { name: 'Apply seed', exact: true })).toBeDisabled()
   await expect(page.locator('.market-slot-grid img')).toHaveCount(0)
   await expect(page.locator('.market-slot-card:disabled')).toHaveCount(9)
-  const slotsWhileEmpty = await page.evaluate(async () =>
-    [...(await import('/src/game/useGame.ts')).useGame().state.marketSlots])
-  expect(slotsWhileEmpty).toEqual(Array(9).fill(''))
+  const emptyState = await page.evaluate(async () => {
+    const { state } = (await import('/src/game/useGame.ts')).useGame()
+    return { slots: [...state.marketSlots], sets: [...state.marketSets] }
+  })
+  expect(emptyState).toEqual({ slots: Array(9).fill(''), sets: [] })
 
   await wave1.check()
   await expect(wave1).toBeChecked()
@@ -542,12 +556,6 @@ test('Solo Setup can turn off Wave 9 directly even when it is the only enabled e
     const ids = await displayedMarketSlotIds(page)
     return ids.length === 9 && new Set(ids).size === 9 && ids.every(id => ALL_MARKET_CARDS[id]?.set === 'wave1')
   }).toBe(true)
-
-  await wave9.check()
-  await expect(wave1).toBeChecked()
-  await expect(wave9).toBeChecked()
-  await expect(wave1).toBeEnabled()
-  await expect(wave9).toBeEnabled()
 })
 
 test('Setup blocks Start and market random when enabled expansions cannot fill Template One', async ({ page }) => {
@@ -632,7 +640,8 @@ test('Setup market filters persist in saves and reset for a new game', async ({ 
   await page.getByRole('button', { name: 'Return to Main Menu' }).click()
   await page.getByRole('button', { name: /Start New Game/ }).click()
   await expect(page.getByRole('group', { name: 'Market expansions', exact: true })).toBeVisible()
-  for (const set of MARKET_EXPANSION_SETS) {
+  await expect(page.locator('[data-market-expansion="wave9"]')).toHaveCount(0)
+  for (const set of VISIBLE_MARKET_SETS) {
     const input = page.locator(`[data-market-expansion="${set}"]`)
     await expect(input).toBeChecked()
     await expect(input).toBeEnabled()
@@ -649,15 +658,15 @@ test('New Wave 1 market expansions are ordered, labelled, grouped, and guarded',
 
   await expect(page.getByRole('group', { name: 'Market expansions', exact: true })).toBeVisible()
   const expansionInputs = page.locator('[data-market-expansion]')
-  await expect(expansionInputs).toHaveCount(4)
+  await expect(expansionInputs).toHaveCount(3)
   const sets = await expansionInputs.evaluateAll(inputs =>
     inputs.map(input => input.getAttribute('data-market-expansion')))
-  expect(sets).toEqual(['wave1', 'wave1_depths', 'wave1_nameless', 'wave9'])
+  expect(sets).toEqual(['wave1', 'wave1_depths', 'wave1_nameless'])
   for (const set of sets) await expect(page.locator(`[data-market-expansion="${set}"]`)).toBeChecked()
+  await expect(page.locator('[data-market-expansion="wave9"]')).toHaveCount(0)
 
   const depthsToggle = page.locator('[data-market-expansion="wave1_depths"]')
   const namelessToggle = page.locator('[data-market-expansion="wave1_nameless"]')
-  const wave9Toggle = page.locator('[data-market-expansion="wave9"]')
   const depthsLabel = page.locator('.market-expansion-toggle').filter({ has: depthsToggle })
   const namelessLabel = page.locator('.market-expansion-toggle').filter({ has: namelessToggle })
   await expect(depthsLabel).toContainText('Wave 1 · The Depths')
@@ -678,7 +687,7 @@ test('New Wave 1 market expansions are ordered, labelled, grouped, and guarded',
 
   await setMarketExpansions(page, ['wave1', 'wave1_depths'])
   const wave1Toggle = page.locator('[data-market-expansion="wave1"]')
-  await expect(wave9Toggle).not.toBeChecked()
+  await expect(page.locator('[data-market-expansion="wave9"]')).toHaveCount(0)
   await expect(namelessToggle).not.toBeChecked()
   await expect(wave1Toggle).toBeEnabled()
   await expect(depthsToggle).toBeEnabled()
@@ -708,50 +717,46 @@ test('New Wave 1 market expansions are ordered, labelled, grouped, and guarded',
   await expect(zhNamelessLabel.locator('.market-expansion-toggle__count')).toHaveText('7')
 })
 
-test('Setup offers only the latest Crooked Mask in both waves and in randomization', async ({ page }) => {
+test('Setup offers only the visible Season 1 Crooked Mask and hides hidden-season Nemeses', async ({ page }) => {
   await page.goto('/?lang=en')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await page.getByRole('button', { name: 'Choose Nemesis', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Choose Nemesis', exact: true })
   await expect(dialog).toBeVisible()
-  for (const [wave, expectedCount] of [[1, 7], [9, 5]] as const) {
-    await dialog.getByRole('tab', { name: `Wave ${wave}`, exact: true }).click()
-    await expect(dialog.locator('.nemesis-picker-card')).toHaveCount(expectedCount)
-    await expect(dialog.locator('[data-nemesis-type="crooked_mask"]')).toHaveCount(1)
-    await expect(dialog.locator('[data-nemesis-type="crooked_mask_core"]')).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Choose Crooked Mask Nemesis', exact: true })).toHaveCount(1)
-  }
-
+  await expect(dialog.getByRole('tab', { name: 'Wave 9', exact: true })).toHaveCount(0)
   await dialog.getByRole('tab', { name: 'Wave 1', exact: true }).click()
+  await expect(dialog.locator('.nemesis-picker-card')).toHaveCount(7)
+  await expect(dialog.locator('[data-nemesis-type="crooked_mask_core"]')).toHaveCount(1)
+  await expect(dialog.locator('[data-nemesis-type="crooked_mask"]')).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Choose Crooked Mask Nemesis', exact: true })).toHaveCount(1)
+
   const crookedMaskOption = dialog.getByRole('button', { name: 'Choose Crooked Mask Nemesis', exact: true })
   if (!(await crookedMaskOption.evaluate(element => element.classList.contains('selected')))) {
     await crookedMaskOption.click()
   }
   await expect(page.getByRole('status', { name: 'Nemesis', exact: true })).toHaveText('Crooked Mask')
   expect(await page.evaluate(async () =>
-    (await import('/src/game/useGame.ts')).useGame().state.nemesisType)).toBe('crooked_mask')
+    (await import('/src/game/useGame.ts')).useGame().state.nemesisType)).toBe('crooked_mask_core')
   await dialog.getByRole('button', { name: 'Close Nemesis picker', exact: true }).click()
 
-  await selectNemesis(page, 'rageborne')
-  await page.evaluate(() => { Math.random = () => 0.55 })
-  await page.getByRole('button', { name: 'Randomize Nemesis', exact: true }).click()
-  expect(await page.evaluate(async () =>
-    (await import('/src/game/useGame.ts')).useGame().state.nemesisType)).toBe('crooked_mask')
-
-  await selectNemesis(page, 'rageborne')
-  await page.evaluate(() => { Math.random = () => 0.9 })
-  await page.getByRole('group', { name: 'Nemesis Wave Tabs', exact: true }).getByRole('button', { name: 'Wave 1', exact: true }).click()
-  expect(await page.evaluate(async () =>
-    (await import('/src/game/useGame.ts')).useGame().state.nemesisType)).toBe('crooked_mask')
-
-  for (let attempt = 0; attempt < 8; attempt++) {
-    await page.evaluate((value) => { Math.random = () => value }, (attempt * 0.13 + 0.07) % 1)
+  const visibleNemesisTypes = new Set(VISIBLE_NEMESES.map(nemesis => nemesis.type))
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await page.evaluate((value) => { Math.random = () => value }, (attempt * 0.083 + 0.01) % 1)
     await page.getByRole('button', { name: 'Randomize Nemesis', exact: true }).click()
     const picked = await page.evaluate(async () =>
       (await import('/src/game/useGame.ts')).useGame().state.nemesisType)
-    expect(picked).not.toBe('crooked_mask_core')
+    expect(visibleNemesisTypes.has(picked)).toBe(true)
+    expect(['crooked_mask', 'oracle_of_filth', 'the_timeless', 'twice_dead_prophet', 'the_terror_in_brass'])
+      .not.toContain(picked)
   }
+
+  await page.evaluate(() => { Math.random = () => 0.9 })
+  await page.getByRole('group', { name: 'Nemesis Wave Tabs', exact: true })
+    .getByRole('button', { name: 'Wave 1', exact: true }).click()
+  const pickedOnWave = await page.evaluate(async () =>
+    (await import('/src/game/useGame.ts')).useGame().state.nemesisType)
+  expect(visibleNemesisTypes.has(pickedOnWave)).toBe(true)
 })
 
 test('Legacy Crooked Mask saves remain loadable after hiding the old printing from Setup', async ({ page }) => {

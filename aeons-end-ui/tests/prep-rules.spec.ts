@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { resumeLatestSave } from './helpers'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame, resolvePreppedEffects } from '../../aeons-end-engine/src/engine'
@@ -11,7 +12,7 @@ function prepSave(
   phase: Phase,
   mutate: (game: any) => void,
 ) {
-  const game = createGame(createTwoPlayerScenario(mages))
+  const game = createVisibleGame(createTwoPlayerScenario(mages))
   const activePlayer = game.players[0]!
   game.currentTurn = activePlayer.id
   game.currentPhase = phase

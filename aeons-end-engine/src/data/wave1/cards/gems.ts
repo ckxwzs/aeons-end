@@ -115,8 +115,8 @@ export const tourmalineShard: GemCard = {
         promptKey: 'engine.wave1.tourmalineShard.prompt',
         skipIfUnavailable: true,
         effects: [
-          { kind: 'deal_player_damage', amount: 1, target: 'ally' },
-          { kind: 'destroy_cards', source: 'hand', minAmount: 1, maxAmount: 1, target: 'ally' },
+          { kind: 'deal_player_damage', amount: 1, target: 'ally', requireTargetDestructibleCard: { source: 'hand' } },
+          { kind: 'destroy_cards', source: 'hand', minAmount: 1, maxAmount: 1, target: 'ally', targetFromPreviousEffect: true },
         ],
       },
     ],

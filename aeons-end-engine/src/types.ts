@@ -142,6 +142,7 @@ export type CardEffectCondition =
     }
   | { kind: 'has_affordable_card_in_specific_deck'; cardType: CardType; payment: 'knowledge'; player?: 'source' | 'active' }
   | { kind: 'has_installed_breach_upgrade'; breachIndex: number }
+  | { kind: 'has_mage_specific_deck_card'; player?: 'source' | 'active' }
   | { kind: 'has_card_in_hand'; cardType: 'gem' | 'relic' | 'spell' }
   | { kind: 'has_eligible_card_in_zone'; zone: CardZone | 'hand_or_discard'; cardTypes: CardType[]; cardIds?: string[]; minimumCost?: number; treasureLevel?: TreasureLevel; target?: PlayerTargetScope | 'source' }
   | { kind: 'specific_deck_card_count'; comparison: EffectComparison; count: number }
@@ -814,6 +815,9 @@ export interface PlayerTurnEffects {
   prepSpellLimit: number | 'unlimited'
   /** Per-Breach overrides for effects that change spell capacity selectively. */
   prepSpellLimitByBreach?: Record<number, number | 'unlimited'>
+  /** Whether the turn spell-capacity increase applies only to opened Breaches. */
+  prepSpellLimitOpenedOnly?: boolean
+  prepSpellLimitOpenedOnlyByBreach?: Record<number, boolean>
   /** Breach upgrade triggers already used during this active player's turn. */
   usedBreachUpgradeEffects?: string[]
   /** Spell damage bonuses that last until this player's Draw Phase. */
@@ -1058,6 +1062,14 @@ export type CardEffect =
       preferTargetWithCardNamesInHand?: string[]
       /** If any target has one of these card types in hand, restrict the choice to those players. */
       preferTargetWithCardTypesInHand?: CardType[]
+      /** Only players who can destroy a card matching this selection are valid targets. */
+      requireTargetDestructibleCard?: {
+        source: CardSelectionSource
+        cardType?: 'gem' | 'relic' | 'spell'
+        cardTypes?: CardType[]
+        minCost?: number
+        discardTopOnly?: boolean
+      }
     }
   | {
       kind: 'draw_cards'
@@ -1202,6 +1214,8 @@ export type CardEffect =
       discardTopOnly?: boolean
       /** The source card's own destroy text does not trigger when this effect destroys it. */
       suppressSourceOnDestroy?: boolean
+      /** Use the player already selected by the preceding player-target effect. */
+      targetFromPreviousEffect?: boolean
     }
   | {
       /** Exile selected player cards face up on top of the active Nemesis' specific deck. */
@@ -1299,7 +1313,7 @@ export type CardEffect =
       source: 'played_gem_this_turn'
     }
   | { kind: 'return_cards_to_hand'; source: 'discard'; amount: number; minAmount?: number; cardTypes?: CardType[]; maxCost?: number }
-  | { kind: 'set_prep_limit'; amount: number | 'unlimited'; breachIndices?: number[] }
+  | { kind: 'set_prep_limit'; amount: number | 'unlimited'; breachIndices?: number[]; openedOnly?: boolean }
   | { kind: 'place_revealed_turn_order_card' }
   | {
       kind: 'cast_prepped_spell'
@@ -1324,7 +1338,7 @@ export type CardEffect =
       excludeSourceCard?: boolean
     }
   /** Shuffle a selected player turn-order card back into the deck and damage its owner. */
-  | { kind: 'shuffle_turn_order_card'; damage: number; target?: 'self' | 'any_player' }
+  | { kind: 'shuffle_turn_order_card'; damage: number; target?: 'self' | 'any_player'; excludeWild?: boolean }
   /** Internal effect used when a triggered Ability asks whether to activate. */
   | { kind: 'activate_ability'; mageId: string }
   /** Prevent player and Gravehold damage until the current turn ends. */
@@ -1727,6 +1741,8 @@ export interface ScenarioConfig {
   marketSetup?: MarketSetupConfig
   /** Optional per-tier Basic Nemesis pool for expansion-restricted rooms. */
   basicNemesisPool?: Record<1 | 2 | 3, string[]>
+  /** Initialize the shared Wave 9 Trinket deck. Omitted preserves legacy replay behavior. */
+  includeTrinketDeck?: boolean
 }
 
 export interface NemesisDef {

@@ -32,8 +32,13 @@ import {
 } from '@engine/engine'
 import {
   createMultiPlayerScenario, getCard, MAGES, defaultMarketSetup, DEFAULT_MARKET_SLOTS,
-  MARKET_EXPANSION_SETS,
 } from '@engine/data'
+import {
+  VISIBLE_MARKET_SETS,
+  copyVisibleBasicNemesisPool,
+  gameUsesHiddenContent,
+  scenarioUsesHiddenContent,
+} from './content-visibility'
 import type { StructuredActionResult } from '@engine/engine'
 import type {
   CardChoice, CollectiveCardChoice, GameState, NemesisDifficulty, PendingDecisionAnswer,
@@ -270,6 +275,7 @@ const state = reactive({
   saveIssue: null as SaveIssue | null,
   saveIssues: [] as SaveIssue[],
   saveConflict: false,
+  hiddenSaveCount: 0,
   activeSaveId: null as string | null,
   deleteSaveId: null as string | null,
   deleteSaveIds: [] as string[],
@@ -287,9 +293,9 @@ const state = reactive({
   nemesisType: 'rageborne',
   nemesisDifficulty: 'standard' as NemesisDifficulty,
   marketMode: 'template1' as MarketSetupConfig['mode'],
-  marketSets: [...MARKET_EXPANSION_SETS],
+  marketSets: [...VISIBLE_MARKET_SETS],
   setupSeed: initialSeed,
-  marketSlots: seededMarket(initialSeed, { mode: 'template1', slots: [] }),
+  marketSlots: seededMarket(initialSeed, { mode: 'template1', slots: [], sets: [...VISIBLE_MARKET_SETS] }),
 })
 const cardMotionPileDisplay = createCardMotionPileDisplay({
   getDiscard: () => toRaw(state.discardPileDisplayOverrides),
@@ -368,6 +374,7 @@ function beginCardMotionBatch(): () => void {
 
 let storedSaves: StoredSave[] = []
 let retainedSaveEntries: unknown[] = []
+let hiddenSaveEntries: unknown[] = []
 function localSaveStorage(): Storage | null {
   try { return localStorage } catch { return null }
 }
@@ -717,6 +724,7 @@ function persistStoredSaves(): boolean {
 }
 function saveCurrentGame(): boolean {
   if (!state.game || !autoSaveEnabled) return false
+  if (gameUsesHiddenContent(state.game)) return false
   const now = Date.now()
   const mageTypes = state.game.players.map(player => player.mageType)
   const nemesisDefinitionId = state.game.nemesis.definitionId || state.game.nemesis.type
@@ -781,11 +789,13 @@ const saveStorage = localSaveStorage()
 const loadedSaves = saveStorage
   ? readGameSaves(saveStorage)
   : {
-      saves: [], retainedEntries: [],
+      saves: [], retainedEntries: [], hiddenEntries: [],
       issues: [{ code: 'save_read_failed', severity: 'warning', reason: 'blocked' } as SaveIssue],
     }
 storedSaves = loadedSaves.saves
 retainedSaveEntries = loadedSaves.retainedEntries
+hiddenSaveEntries = loadedSaves.hiddenEntries
+state.hiddenSaveCount = hiddenSaveEntries.length
 loadedSaves.issues.forEach(reportSaveIssue)
 syncSaveList()
 // Persist active games (and UI context) to localStorage on any change.
@@ -1819,6 +1829,10 @@ export function newGame(
   state.nemesisType = nemesisType
   state.nemesisDifficulty = nemesisDifficulty
   const scenario = createMultiPlayerScenario(options.mageTypes ?? [m1, m2], nemesisType, nemesisDifficulty, state.setupSeed, marketSetup)
+  if (!scenarioUsesHiddenContent(scenario)) {
+    scenario.basicNemesisPool = copyVisibleBasicNemesisPool()
+    scenario.includeTrinketDeck = false
+  }
   state.hotseat = options.hotseat === true && scenario.playerCount > 1
   state.handoff = null
   const g = reactive(createGame(scenario)) as GameState
@@ -1845,7 +1859,7 @@ export function newGame(
   state.swapZoneDisplayHolds = {}
   state.swapZoneCardKeys = {}
   state.marketMode = scenario.marketSetup?.mode ?? defaultMarketSetup().mode
-  state.marketSets = [...(scenario.marketSetup?.sets ?? MARKET_EXPANSION_SETS)]
+  state.marketSets = [...(scenario.marketSetup?.sets ?? VISIBLE_MARKET_SETS)]
   state.marketSlots = [...(scenario.marketSetup?.slots ?? DEFAULT_MARKET_SLOTS)]
   state.helpOpen = false
   state.viewPile = null
@@ -1875,20 +1889,20 @@ export function newGame(
   beginTurn(g.currentTurn === 'nemesis')
   saveCurrentGame()
 }
-function allMarketExpansionSets(sets: string[]): boolean {
-  return sets.length === MARKET_EXPANSION_SETS.length && MARKET_EXPANSION_SETS.every(set => sets.includes(set))
-}
 /** Reroll the nine slots for the Setup screen's semi-random market template. */
 export function rerollMarketTemplate(seed = newSeed(), sets = state.marketSets) {
-  const enabledSets = sets.filter(set => MARKET_EXPANSION_SETS.includes(set))
-  const resolvedSets = enabledSets.length > 0 ? enabledSets : [...MARKET_EXPANSION_SETS]
-  state.marketSets = [...resolvedSets]
+  const enabledSets = sets.filter(set => VISIBLE_MARKET_SETS.includes(set))
+  state.marketSets = [...enabledSets]
   state.setupSeed = seed
   state.marketMode = 'template1'
+  if (enabledSets.length === 0) {
+    state.marketSlots = Array(9).fill('')
+    return
+  }
   state.marketSlots = seededMarket(seed, {
     mode: 'template1',
     slots: [],
-    ...(allMarketExpansionSets(resolvedSets) ? {} : { sets: [...resolvedSets] }),
+    sets: [...enabledSets],
   })
 }
 /** Restore a selected saved game from localStorage. */
@@ -1944,7 +1958,7 @@ export function resumeGame(saveId?: string): boolean {
     state.swapZoneDisplayHolds = {}
     state.swapZoneCardKeys = {}
     state.marketMode = resumedGame.scenario.marketSetup?.mode ?? 'manual'
-    state.marketSets = [...(resumedGame.scenario.marketSetup?.sets ?? MARKET_EXPANSION_SETS)]
+    state.marketSets = [...(resumedGame.scenario.marketSetup?.sets ?? VISIBLE_MARKET_SETS)].filter(set => VISIBLE_MARKET_SETS.includes(set))
     state.marketSlots = [...(resumedGame.scenario.marketSetup?.slots ?? DEFAULT_MARKET_SLOTS)]
     state.prepTarget = null
     state.exitPrompt = false
@@ -1982,6 +1996,8 @@ export function resumeGame(saveId?: string): boolean {
 export function clearSaves() {
   storedSaves = []
   retainedSaveEntries = []
+  hiddenSaveEntries = []
+  state.hiddenSaveCount = 0
   state.saveConflict = false
   const storage = localSaveStorage()
   const result = storage ? clearGameSaves(storage) : blockedWriteResult()
@@ -1998,6 +2014,25 @@ export function clearSaves() {
 /** Backward-compatible alias for the debug panel. */
 export function clearSave() {
   clearSaves()
+}
+/** Remove only saves rejected for hidden-season content, keeping valid saves and settings. */
+export function clearHiddenSaves(): boolean {
+  if (hiddenSaveEntries.length === 0) return false
+  const hiddenSet = new Set(hiddenSaveEntries)
+  retainedSaveEntries = retainedSaveEntries.filter(entry => !hiddenSet.has(entry))
+  hiddenSaveEntries = []
+  state.saveIssues = state.saveIssues.filter(issue => issue.code !== 'save_hidden_content')
+  updateSaveHealth()
+  const storage = localSaveStorage()
+  if (storedSaves.length === 0 && retainedSaveEntries.length === 0 && !state.saveConflict) {
+    const result = storage ? clearGameSaves(storage) : blockedWriteResult()
+    if (result.issue) reportSaveIssue(result.issue)
+  } else {
+    persistStoredSaves()
+  }
+  state.hiddenSaveCount = 0
+  syncSaveList()
+  return true
 }
 function createSaveId() {
   let id = ''
@@ -2129,7 +2164,7 @@ function resetToSetup() {
   state.helpOpen = false
   state.viewPile = null
   state.debugOpen = false
-  state.marketSets = [...MARKET_EXPANSION_SETS]
+  state.marketSets = [...VISIBLE_MARKET_SETS]
   rerollMarketTemplate()
   undoStack.length = 0
 }
@@ -4524,7 +4559,7 @@ export function useGame() {
   return {
     state,
     rerollMarketTemplate,
-    newGame, resumeGame, clearSave, clearSaves,
+    newGame, resumeGame, clearSave, clearSaves, clearHiddenSaves,
     requestDeleteSave, requestDeleteSaves, cancelDeleteSave, deleteSave, deleteSaves,
     duplicateSave, renameSave,
     requestExit, cancelExit, saveAndExit, saveNow, exitWithoutSaving,

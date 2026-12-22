@@ -9,7 +9,8 @@ import {
 import { buildTieredNemesisDeck } from '../data/wave1/nemeses/cards'
 import { getNemesisRules } from '../nemesis/registry'
 import { marketPileChoices } from '../nemesis/market'
-import { buildTrinketDeck } from '../data/wave9/special-decks/trinkets'
+import { buildTrinketDeck, TRINKET_DECK_CARD_IDS } from '../data/wave9/special-decks/trinkets'
+import { scenarioIncludesTrinketDeck } from './trinket-deck-policy'
 import { initializeCardInstanceZone, markCardInstanceHidden, markCardInstanceRevealed } from './card-instances'
 import { captureCardInstanceLocations } from './card-movement'
 import { shuffle } from './decks'
@@ -51,6 +52,13 @@ export function buildScenarioTurnOrder(scenario: ScenarioConfig, playerIds: Play
   const cards = playerIds.flatMap(id => Array.from({ length: copies }, () => id))
   if (wild) cards.push('wild')
   return shuffle([...cards, 'nemesis', 'nemesis'], random)
+}
+
+function skipTrinketDeckShuffle(random: () => number): string[] {
+  // Visible rooms omit the Wave 9 Trinket deck; consume the same shuffle draws
+  // so seeded turn-order and setup streams stay unchanged.
+  for (let index = TRINKET_DECK_CARD_IDS.length - 1; index > 0; index--) random()
+  return []
 }
 
 // A market preview must not advance the in-game stream or change deck order.
@@ -158,7 +166,7 @@ export function createInitialGameState(
       if (corruptionId) player.deck.push(corruptionId)
     }
   }
-  const trinketDeck = buildTrinketDeck(random)
+  const trinketDeck = scenarioIncludesTrinketDeck(scenario) ? buildTrinketDeck(random) : skipTrinketDeckShuffle(random)
   const turnOrder = buildScenarioTurnOrder(scenario, players.map(player => player.id), random)
 
   const game: GameState = {

@@ -8,7 +8,7 @@ const args = process.argv.slice(2)
 const pagesMode = args.includes('--pages')
 const distRoot = resolve(projectRoot, pagesMode ? 'aeons-end-ui/dist-pages' : 'aeons-end-ui/dist-static')
 const positionalVersion = args.find(arg => !arg.startsWith('--'))
-const expectedVersion = positionalVersion || process.env.VITE_GAME_VERSION || 'preview-13'
+const expectedVersion = positionalVersion || process.env.VITE_GAME_VERSION || 'preview-15'
 const textExtensions = new Set(['.html', '.js', '.css', '.json', '.mjs', '.cjs', '.txt', '.ts'])
 const forbiddenSnippets = [
   'ws://',

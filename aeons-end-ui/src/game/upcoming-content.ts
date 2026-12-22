@@ -4,6 +4,7 @@
 // Generated: 2026-12-18
 // Read-only placeholder data for UI display only. These entries must never be
 // added to the engine's MAGES, NEMESES or ALL_MARKET_CARDS tables.
+import { HIDDEN_ROADMAP_BOX_NAMES } from './content-visibility'
 
 export type UpcomingContentType = 'mage' | 'nemesis' | 'expansion'
 
@@ -18,7 +19,7 @@ export interface UpcomingContentEntry {
 export const UPCOMING_CONTENT_SOURCE = 'research/content-gap.md'
 export const UPCOMING_CONTENT_GENERATED_DATE = '2026-12-18'
 
-export const UPCOMING_CONTENT: readonly UpcomingContentEntry[] = [
+const RAW_UPCOMING_CONTENT: readonly UpcomingContentEntry[] = [
   { englishName: "Alcheia", type: "mage", expansion: "The Caverns", status: 'coming-soon' },
   { englishName: "Arachnos (Legacy of Gravehold)", type: "mage", expansion: "Legacy of Gravehold", status: 'coming-soon' },
   { englishName: "Arachnos (Outcasts)", type: "mage", expansion: "Outcasts", status: 'coming-soon' },
@@ -186,3 +187,9 @@ export const UPCOMING_CONTENT: readonly UpcomingContentEntry[] = [
   { englishName: "Aeon's End (Digital)", type: "expansion", expansion: "Aeon's End (Digital)", status: 'coming-soon' },
   { englishName: "Promo Pack 1 (Digital)", type: "expansion", expansion: "Promo Pack 1 (Digital)", status: 'coming-soon' },
 ]
+
+const HIDDEN_UPCOMING_EXPANSIONS = new Set<string>(HIDDEN_ROADMAP_BOX_NAMES)
+
+export const UPCOMING_CONTENT: readonly UpcomingContentEntry[] = RAW_UPCOMING_CONTENT.filter(
+  entry => !HIDDEN_UPCOMING_EXPANSIONS.has(entry.expansion),
+)

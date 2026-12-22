@@ -108,7 +108,7 @@ test('instant motion completes real card actions without locking input', async (
 
 test('structured game logs localize existing entries after switching language', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.addInitScript(() => { Math.random = () => 3e-10 })
   await page.goto('/?lang=en')
   await selectMage(page, 1, 'jian')
   await selectMage(page, 2, 'brama')

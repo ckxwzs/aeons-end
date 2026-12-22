@@ -1,6 +1,12 @@
 import { ref } from 'vue'
 
-export const GAME_VERSION = import.meta.env.VITE_GAME_VERSION || 'preview-13'
+export const GAME_VERSION = import.meta.env.VITE_GAME_VERSION || 'preview-15'
+
+export function displayGameVersion(version: string): string {
+  const match = /^preview-(\d+)$/i.exec(version)
+  return match ? `Preview ${match[1]}` : version
+}
+
 export const IS_STATIC_BUILD = import.meta.env.MODE === 'static' || import.meta.env.MODE === 'pages'
 
 export interface StaticReleaseInfo {

@@ -3,6 +3,7 @@
 const http = require('node:http');
 const { WebSocketServer, WebSocket } = require('ws');
 const { RoomStore, RoomError } = require('./rooms.cjs');
+const roomContent = require('./room-content.cjs');
 const {
   isLoopbackHost,
   buildOriginAllowlist,
@@ -17,7 +18,7 @@ const {
 
 const DEFAULT_PORT = 5197;
 const DEFAULT_HOST = '127.0.0.1';
-const DEFAULT_VERSION = 'preview-13';
+const DEFAULT_VERSION = 'preview-15';
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 15000;
 const MAX_MESSAGE_BYTES = 64 * 1024;
 const MIN_SEATS = 2;
@@ -39,15 +40,22 @@ function validateConfig(raw) {
   if (!mages.every((mage) => typeof mage === 'string' && mage.length > 0)) {
     return { error: 'INVALID_CONFIG' };
   }
+  if (mages.some((mage) => roomContent.isHiddenMage(mage))) {
+    return { error: 'MAGES_NOT_ENABLED' };
+  }
   if (typeof nemesis !== 'string' || nemesis.length === 0) {
     return { error: 'INVALID_CONFIG' };
+  }
+  if (roomContent.isHiddenNemesis(nemesis)) {
+    return { error: 'NEMESIS_NOT_ENABLED' };
   }
   if (typeof difficulty !== 'string' || difficulty.length === 0) {
     return { error: 'INVALID_CONFIG' };
   }
   if (expansions !== undefined) {
     if (!Array.isArray(expansions) || expansions.length === 0
-      || !expansions.every((box) => typeof box === 'string' && box.length > 0)) {
+      || !expansions.every((box) => typeof box === 'string' && box.length > 0)
+      || expansions.some((box) => roomContent.isHiddenExpansion(box))) {
       return { error: 'INVALID_EXPANSIONS' };
     }
   }

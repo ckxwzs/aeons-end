@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { selectMage } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 async function resolveStartupInterrupts(page: Page) {
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -26,14 +26,7 @@ async function startIndiraWithHand(
   deck: string[],
   openBreachForConjure = false,
 ) {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('tab', { name: 'Wave 9', exact: true }).first().click()
-  await page.getByRole('tab', { name: 'Wave 1', exact: true }).last().click()
-  await selectMage(page, 1, 'indira')
-  await selectMage(page, 2, 'jian')
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, ['indira', 'jian'])
   await resolveStartupInterrupts(page)
 
   await page.keyboard.press('Control+d')

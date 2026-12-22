@@ -4,7 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('./server.cjs');
 const match = require('./match.cjs');
-const { SEED, CONFIG, MAX_STEPS, chooseAction } = require('./full-match-strategy.cjs');
+const { CONFIG, MAX_STEPS, chooseAction } = require('./full-match-strategy.cjs');
+
+const MATCH_SEED = 1;
 
 const FORBIDDEN_VIEW_KEYS = new Set([
   'seed', 'rngState', 'scenario', 'pendingDecision', 'pendingEffect',
@@ -232,7 +234,7 @@ test('two websocket clients play the seeded full match to game over with consist
   const handle = await startServer({
     port: 0,
     ...match,
-    createMatch: (config) => match.createMatch(config, SEED),
+    createMatch: (config) => match.createMatch(config, MATCH_SEED),
   });
   const clients = [];
   t.after(async () => {
@@ -276,7 +278,7 @@ test('two websocket clients play the seeded full match to game over with consist
   assert.deepEqual(initial1.connected, [0, 1]);
   assert.deepEqual(broadcast0.connected, [0, 1]);
 
-  let shadow = match.createMatch(CONFIG, SEED);
+  let shadow = match.createMatch(CONFIG, MATCH_SEED);
   const stats = { hiddenCardsChecked: 0, opponentHandsHidden: 0 };
   assert.equal(initial0.seatIndex, 0);
   assert.equal(initial1.seatIndex, 1);

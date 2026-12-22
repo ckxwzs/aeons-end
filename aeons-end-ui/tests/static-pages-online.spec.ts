@@ -24,7 +24,7 @@ let builds: any = null
 test.beforeAll(async () => {
   test.setTimeout(180_000)
   builds = ensureUiBuilds()
-  gameServer = await startLoopbackGameServer('preview-13')
+  gameServer = await startLoopbackGameServer('preview-15')
   pagesGateway = await startLoopbackStaticGateway({
     siteDir: builds.pagesDir,
     prefix: '/aeons-end/',

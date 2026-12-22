@@ -31,7 +31,7 @@ async function restoreSaveWrites(page: Page): Promise<void> {
 
 async function startFixedFirstTurnGame(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.addInitScript(() => { Math.random = () => 3e-10 })
   await page.goto('/?lang=en')
   await selectMage(page, 1, 'jian')
   await selectMage(page, 2, 'brama')

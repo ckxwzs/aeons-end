@@ -16,7 +16,7 @@ async function verified(page: Page): Promise<Replay> {
 }
 
 test('real play, undo and resume preserve a replayable branch', async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0 })
+  await page.addInitScript(() => { Math.random = () => 3e-10 })
   await page.goto('/?lang=en')
   await selectMage(page, 1, 'jian')
   await selectMage(page, 2, 'brama')

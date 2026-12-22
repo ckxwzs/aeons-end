@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createMultiPlayerScenario, getCard } from '../../aeons-end-engine/src/data'
 import { createGame } from '../../aeons-end-engine/src/engine'
 import { displayName, openSavedGames, selectMage, selectNemesis, setNemesisDifficulty } from './helpers'
+import { createVisibleGame } from './hidden-season-helpers'
 
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => { Math.random = () => 0 }) })
 async function selectMages(page: Page, count: number): Promise<string[]> {
@@ -17,7 +18,7 @@ async function selectMages(page: Page, count: number): Promise<string[]> {
 
 function playerFirstSeed(mages: string[]): number {
   for (let seed = 1; seed <= 100_000; seed++) {
-    const game = createGame(createMultiPlayerScenario(mages, 'rageborne', 'standard', seed))
+    const game = createVisibleGame(createMultiPlayerScenario(mages, 'rageborne', 'standard', seed))
     const first = game.turnOrderDeck[0]
     if (game.players.some(player => player.id === first)) return seed
   }
@@ -77,7 +78,7 @@ for (const count of [1, 3, 4] as const) {
     await applySeed(page, seed)
     await startGame(page)
 
-    const expected = createGame(createMultiPlayerScenario(mages, 'rageborne', 'standard', seed))
+    const expected = createVisibleGame(createMultiPlayerScenario(mages, 'rageborne', 'standard', seed))
     const firstTurn = expected.turnOrderDeck[0]!
     const state = await snapshot(page)
     expect(state.seed).toBe(seed)
@@ -148,7 +149,7 @@ test('Wild starts only the selected Mage turn after restoring the unanswered cho
   await selectNemesis(page, 'rageborne')
   const mages = await selectMages(page, 3)
   let seed = 0
-  while (seed < 100 && createGame(createMultiPlayerScenario(mages, 'rageborne', 'standard', seed)).turnOrderDeck[0] !== 'wild') seed++
+  while (seed < 100 && createVisibleGame(createMultiPlayerScenario(mages, 'rageborne', 'standard', seed)).turnOrderDeck[0] !== 'wild') seed++
   expect(seed).toBeLessThan(100)
   await applySeed(page, seed)
   await page.getByRole('button', { name: 'Start Game', exact: true }).click()
@@ -205,7 +206,7 @@ test('four seats support extra Mage selection and view switching without changin
   expect((await snapshot(page)).currentTurn).toBe(state.currentTurn)
 })
 
-for (const [count, seed] of [[1, 32], [2, 111], [3, 34], [4, 143]] as const) {
+for (const [count, seed] of [[1, 8], [2, 17], [3, 105], [4, 98]] as const) {
   test(`${count} Mage(s): cross a Nemesis turn and resume at the right seat`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/?lang=en')
@@ -307,14 +308,27 @@ test('Beginner difficulty starts with rulebook life bonuses', async ({ page }) =
 
 test('Extinction difficulty lowers life and uses increased-difficulty rules', async ({ page }) => {
   await page.goto('/?lang=en')
-  await page.getByRole('button', { name: 'Choose Nemesis', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Choose Nemesis', exact: true })
-  await expect(picker).toBeVisible()
-  await picker.getByRole('tab', { name: 'Wave 9', exact: true }).click()
-  await picker.getByRole('button', { name: 'Choose Crooked Mask Nemesis', exact: true }).click()
-  await picker.getByRole('button', { name: 'Close Nemesis picker', exact: true }).click()
-  await setNemesisDifficulty(page, 'extinction')
-  const game = await startAndReadLife(page)
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.evaluate(async () => {
+    const { newGame } = await import('/src/game/useGame.ts')
+    newGame('jian', 'brama', 'crooked_mask', 'extinction')
+  })
+  const game = await page.evaluate(async () => {
+    const { state } = (await import('/src/game/useGame.ts')).useGame()
+    const g = state.game!
+    return {
+      difficulty: g.nemesis.difficulty,
+      players: g.players.map(player => ({
+        hp: player.hp,
+        maxHp: player.maxHp,
+        bottomCard: player.deck[player.deck.length - 1] ?? '',
+      })),
+      gravehold: g.gravehold.hp,
+      nemesisHp: g.nemesis.hp,
+      corruptionDeck: g.nemesis.corruptionDeck?.length ?? null,
+    }
+  })
   expect(game.difficulty).toBe('extinction')
   expect(game.players.map(player => [player.hp, player.maxHp])).toEqual([[8, 8], [8, 8]])
   expect(game.gravehold).toBe(25)

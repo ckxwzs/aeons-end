@@ -1,0 +1,17 @@
+Aeon's End Digital — Third-party notices
+
+This software includes the following third-party components:
+
+1. Vue.js 3.5.42 and the @vue/* runtime packages (MIT License)
+   Copyright (c) 2018-present, Yuxi (Evan) You
+   Full license text: licenses/VUE-LICENSE.txt
+   Bundled into the web client used by the host package, the static site and the GitHub Pages build.
+
+2. ws 8.23.3 (MIT License)
+   Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
+   Copyright (c) 2013 Arnout Kazemier and contributors
+   Copyright (c) 2016 Luigi Pinca and contributors
+   Full license text: licenses/WS-LICENSE.txt
+   Included in the host release package at aeons-end-server/node_modules/ws (the same license text is retained there as node_modules/ws/LICENSE).
+
+The complete license texts are included verbatim in the `licenses/` directory.

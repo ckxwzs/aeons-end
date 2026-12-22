@@ -504,7 +504,7 @@ test('Oracle Vortex reorder submits a different masked order over WebSocket and 
     await Promise.all([first.opened, second.opened]);
     first.send({
       type: 'create',
-      config: { mages: ['jian', 'brama'], nemesis: 'oracle_of_filth', difficulty: 'standard' },
+      config: { mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' },
     });
     const joined = await first.next((message) => message.type === 'joined');
     second.send({ type: 'join', roomCode: joined.roomCode });

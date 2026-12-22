@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame, injectGameState } from './hidden-season-helpers'
 import { createMultiPlayerScenario, getCard } from '../../aeons-end-engine/src/data'
 import {
   advanceNemesisTurn,
@@ -57,7 +58,7 @@ function answerCurrent(game: GameState, answer: PendingDecisionAnswer) {
 }
 
 function oracleExpungeGame() {
-  const game = createGame(createMultiPlayerScenario(['jian'], 'oracle_of_filth', 'standard', 11))
+  const game = createVisibleGame(createMultiPlayerScenario(['jian'], 'oracle_of_filth', 'standard', 11))
   resolveOracleSetup(game)
   game.nemesis.playArea = [{
     cardId: 'foretold_terrors', cardType: 'power', placedAt: 1,
@@ -84,7 +85,7 @@ function oracleExpungeGame() {
 }
 
 function oracleInitialGame() {
-  const game = createGame(createMultiPlayerScenario(['jian'], 'oracle_of_filth', 'standard', 11))
+  const game = createVisibleGame(createMultiPlayerScenario(['jian'], 'oracle_of_filth', 'standard', 11))
   resolveOracleSetup(game)
   const player = game.players[0]!
   game.currentTurn = player.id
@@ -105,7 +106,8 @@ test('Oracle Vortex viewer hides the shuffled card order after Expunge', async (
   game.pendingDecision = null
   game.pendingEffect = null
 
-  await loadSave(page, saveFixture(game, 'oracle-vortex-shuffled', player.id))
+  await page.goto('/?lang=en')
+  await injectGameState(page, game, { phase: 'main', selectedPlayer: player.id })
 
   const pileButton = page.getByRole('button', { name: 'Open Vortex Deck' })
   await expect(pileButton).toBeVisible()
@@ -126,7 +128,8 @@ test('Oracle Vortex viewer shows initial revealed Crystals face up', async ({ pa
   const player = game.players[0]!
   expect(game.nemesis.strikeDeck).toHaveLength(4)
 
-  await loadSave(page, saveFixture(game, 'oracle-vortex-initial', player.id))
+  await page.goto('/?lang=en')
+  await injectGameState(page, game, { phase: 'main', selectedPlayer: player.id })
 
   const pileButton = page.getByRole('button', { name: 'Open Vortex Deck' })
   await expect(pileButton).toBeVisible()
@@ -148,7 +151,8 @@ test('Oracle Expunge reorder decision shows only card backs, stays sortable, and
   const dealtOrder = player.deck.slice(0, 6)
   expect(dealtOrder).toHaveLength(6)
 
-  await loadSave(page, saveFixture(game, 'oracle-expunge-reorder', player.id))
+  await page.goto('/?lang=en')
+  await injectGameState(page, game, { phase: 'main', selectedPlayer: player.id })
 
   const modal = page.locator('.decision-modal')
   await expect(modal.getByRole('heading', { name: /Put the cards dealt from the Vortex/ })).toBeVisible()
@@ -222,7 +226,7 @@ test('Oracle Expunge reorder decision shows only card backs, stays sortable, and
 })
 
 function afflictGame() {
-  const game = createGame(createMultiPlayerScenario(['jian', 'brama', 'xaxos'], 'crooked_mask_core', 'standard', 21))
+  const game = createVisibleGame(createMultiPlayerScenario(['jian', 'brama', 'xaxos'], 'crooked_mask_core', 'standard', 21))
   game.currentTurn = 'nemesis'
   game.currentPhase = 'nemesis_draw'
   game.nemesis.nemesisTurnNumber = 1
@@ -292,7 +296,7 @@ test('three-player Afflict lets the player choose two different recipients', asy
 })
 
 function devourTieGame() {
-  const game = createGame(createMultiPlayerScenario(
+  const game = createVisibleGame(createMultiPlayerScenario(
     ['jian', 'brama', 'xaxos'], 'prince_of_gluttons', 'standard', 551,
     {
       mode: 'manual',
@@ -344,7 +348,8 @@ test('Prince of Gluttons Devour tie offers both tied supply piles and applies th
   game.currentTurn = first.id
   game.currentPhase = 'main'
 
-  await loadSave(page, saveFixture(game, 'prince-devour-tie', first.id))
+  await page.goto('/?lang=en')
+  await injectGameState(page, game, { phase: 'main', selectedPlayer: first.id })
 
   const diamondPile = page.locator('[data-supply-card-id="diamond_cluster"]')
   const rubyPile = page.locator('[data-supply-card-id="searing_ruby"]')

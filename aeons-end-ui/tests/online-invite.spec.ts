@@ -116,9 +116,9 @@ test('invite link copies only the room code, auto-fills the join code, and shows
     await creator.goto(`/?main-menu=1&lang=zh${onlineQuery}`)
     await creator.locator('[data-online-open]').click()
     await expect(creator.getByRole('dialog', { name: '联机游戏' })).toBeVisible()
-    await expect(creator.locator('[data-online-version]')).toHaveAttribute('data-online-version', 'preview-13')
+    await expect(creator.locator('[data-online-version]')).toHaveAttribute('data-online-version', 'preview-15')
     await expect(creator.locator('[data-online-version]')).toHaveAttribute('data-online-version-source', 'build')
-    await expect(creator.locator('[data-online-version-label]')).toContainText('preview-13')
+    await expect(creator.locator('[data-online-version-label]')).toContainText('Preview 15')
     await creator.locator('[data-online-create]').click()
     await expect(creator.locator('[data-online-room-code]')).toBeVisible()
     const roomCode = (await creator.locator('[data-online-room-code]').textContent())?.trim() ?? ''
@@ -174,7 +174,7 @@ test('trusted runtime public origin controls invites and runtime cannot spoof th
   try {
     await page.goto(`/?main-menu=1&lang=zh${onlineQuery}&publicOrigin=${encodeURIComponent('http://evil.example')}`)
     await page.locator('[data-online-open]').click()
-    await expect(page.locator('[data-online-version]')).toHaveAttribute('data-online-version', 'preview-13')
+    await expect(page.locator('[data-online-version]')).toHaveAttribute('data-online-version', 'preview-15')
     await expect(page.locator('[data-online-version]')).toHaveAttribute('data-online-version-source', 'build')
     await page.locator('[data-online-create]').click()
     await expect(page.locator('[data-online-room-code]')).toBeVisible()

@@ -566,10 +566,10 @@ test('version handshake reports the server version and rejects mismatched client
   const { handle, engine } = await startFakeServer(t);
   const matching = await connect(handle.url);
   t.after(() => matching.close());
-  matching.send({ type: 'create', config: validConfig(2), clientVersion: 'preview-13' });
+  matching.send({ type: 'create', config: validConfig(2), clientVersion: 'preview-15' });
   const joined = await matching.next((message) => message.type === 'joined');
-  assert.equal(joined.version, 'preview-13');
-  assert.equal(handle.version, 'preview-13');
+  assert.equal(joined.version, 'preview-15');
+  assert.equal(handle.version, 'preview-15');
 
   const mismatched = await connect(handle.url);
   t.after(() => mismatched.close());
@@ -584,7 +584,7 @@ test('version handshake reports the server version and rejects mismatched client
   t.after(() => legacy.close());
   legacy.send({ type: 'create', config: validConfig(2) });
   const legacyJoined = await legacy.next((message) => message.type === 'joined');
-  assert.equal(legacyJoined.version, 'preview-13');
+  assert.equal(legacyJoined.version, 'preview-15');
 });
 
 test('non-loopback proxy requires clientVersion and rejects before creating a room', async (t) => {

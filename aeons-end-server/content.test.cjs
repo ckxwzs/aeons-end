@@ -47,8 +47,12 @@ function copyPool(pool) {
 test('legacy createMatch keeps the original shape, default market and replay compatibility', () => {
   const legacy = createMatch({ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, 123);
   assert.equal(legacy.expansions, undefined);
-  assert.equal(legacy.game.scenario.basicNemesisPool, undefined);
-  assert.equal(legacy.history.scenario.basicNemesisPool, undefined);
+  assert.deepEqual(legacy.game.scenario.basicNemesisPool, copyPool(data.WAVE1_BASIC_NEMESIS_CARDS_BY_TIER));
+  assert.deepEqual(legacy.history.scenario.basicNemesisPool, copyPool(data.WAVE1_BASIC_NEMESIS_CARDS_BY_TIER));
+  const allowedBasics = basicPoolIds(data.WAVE1_BASIC_NEMESIS_CARDS_BY_TIER);
+  const legacyBasics = basicCardsOf(legacy);
+  assert.ok(legacyBasics.length > 0);
+  assert.ok(legacyBasics.every(cardId => allowedBasics.has(cardId)));
   assert.deepEqual(legacy.game.market.piles.map(pile => pile.cardId), data.DEFAULT_MARKET_SLOTS);
   assertReplay(legacy);
 
@@ -112,34 +116,46 @@ test('expanded createMatch validates the box whitelist for mages, nemeses and th
   assertReplay(mixed);
 });
 
-test('crooked_mask is the only Crooked Mask accepted in new content boxes and belongs to two boxes', () => {
+test('visible base box uses the Season 1 Crooked Mask printing while hidden boxes stay registered', () => {
   expectCode(() => createMatch({
     mages: ['jian', 'brama'],
-    nemesis: 'crooked_mask_core',
+    nemesis: 'crooked_mask',
     difficulty: 'standard',
     expansions: ['aeons_end'],
   }, 1), 'NEMESIS_NOT_ENABLED');
 
-  for (const box of ['aeons_end', 'beyond_the_breach']) {
-    const state = createMatch({
-      mages: box === 'aeons_end' ? ['jian', 'brama'] : ['nook', 'indira'],
-      nemesis: 'crooked_mask',
-      difficulty: 'standard',
-      expansions: [box],
-    }, 5);
-    assert.equal(state.nemesis, 'crooked_mask');
-    assert.equal(state.game.nemesis.definitionId, 'crooked_mask');
-    assert.equal(state.expansions.includes(box), true);
-    const expectedPool = box === 'aeons_end'
-      ? data.WAVE1_BASIC_NEMESIS_CARDS_BY_TIER
-      : data.WAVE9_BASIC_NEMESIS_CARDS_BY_TIER;
-    assert.deepEqual(state.game.scenario.basicNemesisPool, copyPool(expectedPool));
-    const allowed = basicPoolIds(expectedPool);
-    const basics = basicCardsOf(state);
-    assert.ok(basics.length > 0);
-    assert.ok(basics.every((cardId) => allowed.has(cardId)), `${box} Crooked Mask uses that box's Basic Nemesis cards`);
-    assertReplay(state);
-  }
+  const base = createMatch({
+    mages: ['jian', 'brama'],
+    nemesis: 'crooked_mask_core',
+    difficulty: 'standard',
+    expansions: ['aeons_end'],
+  }, 5);
+  assert.equal(base.nemesis, 'crooked_mask_core');
+  assert.equal(base.game.nemesis.definitionId, 'crooked_mask_core');
+  assert.equal(base.expansions.includes('aeons_end'), true);
+  const basePool = copyPool(data.WAVE1_BASIC_NEMESIS_CARDS_BY_TIER);
+  assert.deepEqual(base.game.scenario.basicNemesisPool, basePool);
+  const baseAllowed = basicPoolIds(basePool);
+  const baseBasics = basicCardsOf(base);
+  assert.ok(baseBasics.length > 0);
+  assert.ok(baseBasics.every((cardId) => baseAllowed.has(cardId)));
+  assertReplay(base);
+
+  const hiddenBox = createMatch({
+    mages: ['nook', 'indira'],
+    nemesis: 'crooked_mask',
+    difficulty: 'standard',
+    expansions: ['beyond_the_breach'],
+  }, 5);
+  assert.equal(hiddenBox.nemesis, 'crooked_mask');
+  assert.equal(hiddenBox.game.nemesis.definitionId, 'crooked_mask');
+  const hiddenPool = copyPool(data.WAVE9_BASIC_NEMESIS_CARDS_BY_TIER);
+  assert.deepEqual(hiddenBox.game.scenario.basicNemesisPool, hiddenPool);
+  const hiddenBasics = basicCardsOf(hiddenBox);
+  const hiddenAllowed = basicPoolIds(hiddenPool);
+  assert.ok(hiddenBasics.length > 0);
+  assert.ok(hiddenBasics.every((cardId) => hiddenAllowed.has(cardId)));
+  assertReplay(hiddenBox);
 });
 
 test('market rolls only draw from enabled boxes across seeds', () => {
@@ -318,35 +334,50 @@ test('server validates the new expansion field without breaking legacy create cl
   expanded.send({
     type: 'create',
     config: {
-      mages: ['nook', 'indira'],
-      nemesis: 'crooked_mask',
+      mages: ['jian', 'brama'],
+      nemesis: 'crooked_mask_core',
       difficulty: 'increased',
-      expansions: ['beyond_the_breach'],
+      expansions: ['aeons_end'],
     },
   });
   await expanded.next((message) => message.type === 'joined');
   assert.equal(calls.length, 2);
   assert.deepEqual(calls[1], {
-    mages: ['nook', 'indira'],
-    nemesis: 'crooked_mask',
+    mages: ['jian', 'brama'],
+    nemesis: 'crooked_mask_core',
     difficulty: 'increased',
-    expansions: ['beyond_the_breach'],
+    expansions: ['aeons_end'],
   });
 
   const invalidCases = [
     { ...{ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, expansions: [] },
     { ...{ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, expansions: 'aeons_end' },
     { ...{ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, expansions: [''] },
+    { ...{ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, expansions: ['beyond_the_breach'] },
+    { ...{ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, expansions: ['the_surface'] },
+    { ...{ mages: ['jian', 'brama'], nemesis: 'rageborne', difficulty: 'standard' }, expansions: ['the_returned'] },
+    { ...{ mages: ['nook', 'indira'], nemesis: 'rageborne', difficulty: 'standard' } },
+    { ...{ mages: ['jian', 'brama'], nemesis: 'oracle_of_filth', difficulty: 'standard' } },
   ];
   const bad = await connect();
   t.after(() => bad.ws.close());
-  for (const config of invalidCases) {
+  for (const config of invalidCases.slice(0, 6)) {
     bad.send({ type: 'create', config });
     assert.deepEqual(await bad.next((message) => message.type === 'error'), {
       type: 'error',
       code: 'INVALID_EXPANSIONS',
     });
   }
+  bad.send({ type: 'create', config: invalidCases[6] });
+  assert.deepEqual(await bad.next((message) => message.type === 'error'), {
+    type: 'error',
+    code: 'MAGES_NOT_ENABLED',
+  });
+  bad.send({ type: 'create', config: invalidCases[7] });
+  assert.deepEqual(await bad.next((message) => message.type === 'error'), {
+    type: 'error',
+    code: 'NEMESIS_NOT_ENABLED',
+  });
   bad.send({
     type: 'create',
     config: {

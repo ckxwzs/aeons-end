@@ -4,7 +4,13 @@ import { useGame } from '../game/useGame'
 import { displayLocalizedMageName, displayCardName, displayNemesisName } from '../i18n/display'
 import { useI18n, type MessageKey, type MessageParams } from '../i18n'
 import { setupFiltersEn, setupFiltersZh } from '../i18n/messages/setup-filters'
-import { MAGES, NEMESES, ALL_MARKET_CARDS, MARKET_EXPANSION_SETS, MARKET_SLOT_TYPES, marketTemplateMissingSlots } from '@engine/data'
+import { MAGES, NEMESES, ALL_MARKET_CARDS, MARKET_SLOT_TYPES, marketTemplateMissingSlots } from '@engine/data'
+import {
+  VISIBLE_MAGES,
+  VISIBLE_MARKET_SETS,
+  isHiddenMarketCard,
+  isHiddenNemesis,
+} from '../game/content-visibility'
 import type { MarketSetupConfig, NemesisDifficulty } from '@engine/types'
 import { cardImageUrl, cardThumbUrl, nemesisMatImageUrl } from '../card-images'
 import { mageImageUrls } from '../mage-images'
@@ -55,7 +61,7 @@ function applySeed() {
   seedDraft.value = String(seed)
 }
 
-const mageOptions = computed(() => Object.values(MAGES))
+const mageOptions = computed(() => VISIBLE_MAGES)
 const mageWaves = computed(() => [...new Set(mageOptions.value.map(mage => mage.wave))].sort((a, b) => a - b))
 const playerCount = ref(2)
 const playerCountOptions: ReadonlyArray<1 | 2 | 3 | 4> = [1, 2, 3, 4]
@@ -72,26 +78,30 @@ const mageWaveByPlayer = reactive<Record<number, number>>({
 })
 const magePickerWave = ref(mageWaveByPlayer[1]!)
 const selectedMages = computed(() => allMageSlots.value.slice(0, playerCount.value))
-// Only the latest Crooked Mask printing is selectable for new games; the older
-// printing stays registered for loading existing saves.
+// Only the latest visible Crooked Mask printing is selectable for new games;
+// the other printing stays registered for replays and hidden season content.
 const MASK_TYPES = ['crooked_mask_core', 'crooked_mask'] as const
 type MaskType = (typeof MASK_TYPES)[number]
-const PREFERRED_MASK_TYPE: MaskType = 'crooked_mask'
-const supersededMaskTypes = new Set<string>(MASK_TYPES.filter(type => type !== PREFERRED_MASK_TYPE))
-const preferredMaskWaves = [...new Set(MASK_TYPES.map(type => NEMESES[type]?.wave ?? 1))].sort((a, b) => a - b)
-if (supersededMaskTypes.has(state.nemesisType)) state.nemesisType = PREFERRED_MASK_TYPE
+const visibleMaskTypes = MASK_TYPES.filter(type => !isHiddenNemesis(type))
+const PREFERRED_MASK_TYPE: MaskType = visibleMaskTypes.includes('crooked_mask')
+  ? 'crooked_mask'
+  : 'crooked_mask_core'
+const supersededMaskTypes = new Set<string>(visibleMaskTypes.filter(type => type !== PREFERRED_MASK_TYPE))
+const preferredMaskWaves = [...new Set(visibleMaskTypes.map(type => NEMESES[type]?.wave ?? 1))].sort((a, b) => a - b)
+if (supersededMaskTypes.has(state.nemesisType) || isHiddenNemesis(state.nemesisType)) state.nemesisType = PREFERRED_MASK_TYPE
 function nemesisPickerWaves(type: string): number[] {
   if (type === PREFERRED_MASK_TYPE) return preferredMaskWaves
   return [NEMESES[type]?.wave ?? 1]
 }
-const nemesisOptions = computed(() => Object.values(NEMESES).filter(nemesis => !supersededMaskTypes.has(nemesis.type)))
+const nemesisOptions = computed(() => Object.values(NEMESES).filter(nemesis =>
+  !isHiddenNemesis(nemesis.type) && !supersededMaskTypes.has(nemesis.type)))
 const nemesisWaves = computed(() => [...new Set(nemesisOptions.value.flatMap(nemesis => nemesisPickerWaves(nemesis.type)))].sort((a, b) => a - b))
 const nemesisWave = ref(NEMESES[state.nemesisType]?.wave ?? 1)
 const nemesisPickerWave = ref(nemesisWave.value)
 const nemesisPickerOptions = computed(() => nemesisOptions.value.filter(nemesis => nemesisPickerWaves(nemesis.type).includes(nemesisPickerWave.value)))
 const duplicateMage = computed(() => new Set(selectedMages.value).size !== selectedMages.value.length)
 const marketCards = computed(() => Object.values(ALL_MARKET_CARDS)
-  .filter(card => !card.setupOnlyNemesisSupplyFor)
+  .filter(card => !card.setupOnlyNemesisSupplyFor && !isHiddenMarketCard(card))
   .sort((a, b) => a.type.localeCompare(b.type) || a.cost - b.cost || a.name.localeCompare(b.name)))
 const marketSlotTypes = MARKET_SLOT_TYPES
 const expansionLabelKeys: Record<string, MessageKey> = {
@@ -104,7 +114,7 @@ function marketExpansionLabel(set: string): string {
   const key = expansionLabelKeys[set]
   return key ? t(key) : set
 }
-const marketExpansions = computed(() => MARKET_EXPANSION_SETS.map(set => ({
+const marketExpansions = computed(() => VISIBLE_MARKET_SETS.map(set => ({
   set,
   label: marketExpansionLabel(set),
   count: marketCards.value.filter(card => card.set === set).length,
@@ -119,9 +129,6 @@ const marketFilterMessage = computed(() => {
   }
   return ''
 })
-function isAllMarketSets(sets: string[]): boolean {
-  return sets.length === MARKET_EXPANSION_SETS.length && MARKET_EXPANSION_SETS.every(set => sets.includes(set))
-}
 function marketSlotCard(cardId: string | undefined) {
   return cardId ? ALL_MARKET_CARDS[cardId] : undefined
 }
@@ -158,7 +165,7 @@ function replaceDisabledMarketSlots() {
   state.marketSlots = slots
 }
 function toggleMarketExpansion(set: string, enabled: boolean) {
-  state.marketSets = MARKET_EXPANSION_SETS.filter(item =>
+  state.marketSets = VISIBLE_MARKET_SETS.filter(item =>
     item === set ? enabled : state.marketSets.includes(item))
   selectionError.value = ''
   replaceDisabledMarketSlots()
@@ -222,7 +229,7 @@ const marketSetupValid = computed(() => state.marketSlots.length === 9
   && new Set(state.marketSlots).size === 9
   && state.marketSlots.every((cardId, index) => {
     const card = ALL_MARKET_CARDS[cardId]
-    return !!card && !card.setupOnlyNemesisSupplyFor
+    return !!card && !card.setupOnlyNemesisSupplyFor && !isHiddenMarketCard(card)
       && state.marketSets.includes(card.set)
       && card.type === marketSlotTypes[index]
   }))
@@ -385,6 +392,8 @@ function selectMarketTemplate(mode: MarketSetupConfig['mode']) {
   closeSetupDropdown()
 }
 
+state.marketSets = state.marketSets.filter(set => VISIBLE_MARKET_SETS.includes(set))
+replaceDisabledMarketSlots()
 randomizeSetupMages()
 
 function randomizeNemesis(wave?: number) {
@@ -454,7 +463,7 @@ function startSelectedGame() {
   const marketSetup: MarketSetupConfig = {
     mode: 'template1',
     slots: [...state.marketSlots],
-    ...(isAllMarketSets(state.marketSets) ? {} : { sets: [...state.marketSets] }),
+    sets: [...state.marketSets],
   }
   newGame(state.mage1, state.mage2, state.nemesisType, state.nemesisDifficulty, marketSetup, {
     mageTypes: [...selectedMages.value],

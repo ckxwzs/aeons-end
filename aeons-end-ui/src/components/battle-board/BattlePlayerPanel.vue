@@ -190,6 +190,8 @@ const localConjuredCard = computed(() => props.presentation?.conjuredCard
 const draggedSpellPreviewUrl = computed(() => draggedSpellId.value ? cardImageUrl(draggedSpellId.value) : undefined)
 const localZones = computed(() => props.presentation?.zones)
 const trinketDeckCount = computed(() => adapter?.trinketDeckCount?.() ?? 0)
+const trinketDeckEnabled = computed(() => adapter?.trinketDeckEnabled?.() ?? false)
+const showTrinketDeckPile = computed(() => trinketDeckCount.value > 0 || trinketDeckEnabled.value)
 const localCanActMain = computed(() => props.controls?.mainPhase === true &&
   props.controls?.currentPlayerSelected === true && !props.disabled)
 
@@ -563,6 +565,7 @@ function onZoomCard(cardId: string | undefined, hidden: boolean) {
       </div>
     </div>
     <button
+      v-if="showTrinketDeckPile"
       class="trinket-deck-pile"
       type="button"
       :aria-label="t('piles.openTrinket')"

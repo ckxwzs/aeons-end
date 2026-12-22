@@ -1,5 +1,5 @@
 import { usesIncreasedDifficulty } from '../types'
-import type { BreachChoice, CardChoice, CardEffect, CardEffectOption, CardMoveZone, CardSelectionSource, CardZone, GameState, NemesisCardDef, NemesisCardInPlay, NemesisDrawContext, PendingEffectResolution } from '../types'
+import type { BreachChoice, CardChoice, CardEffect, CardEffectOption, CardMoveZone, CardSelectionSource, CardType, CardZone, GameState, NemesisCardDef, NemesisCardInPlay, NemesisDrawContext, PendingEffectResolution } from '../types'
 import type { SpendType } from './aether'
 import type { EffectResolutionServices } from '../engine'
 import { gainPlayerCharge } from './charge-feedback'
@@ -140,6 +140,17 @@ export function createEffectResolver(services: EffectResolutionServices) {
   } = services
   const specificDeckName = (g: GameState) =>
     getNemesisDefinition(g.nemesis.definitionId)?.specificDeckName ?? 'Nemesis specific deck'
+  const matchesDestructibleCardFilter = (
+    choice: CardChoice,
+    filter: { cardType?: 'gem' | 'relic' | 'spell'; cardTypes?: CardType[]; minCost?: number; discardTopOnly?: boolean },
+  ): boolean => {
+    const card = getCard(choice.cardId)
+    return card.cannotBeDestroyed !== true &&
+      (!filter.discardTopOnly || choice.zone !== 'discard' || choice.index === 0) &&
+      (!filter.cardType || card.type === filter.cardType) &&
+      (!filter.cardTypes || filter.cardTypes.includes(card.type)) &&
+      card.cost >= (filter.minCost ?? 0)
+  }
 
   return function runEffectResolution(
   g: GameState, resolution: PendingEffectResolution,
@@ -3872,8 +3883,9 @@ export function createEffectResolver(services: EffectResolutionServices) {
       // "Their turn order card" refers to the player whose main phase is
       // currently resolving, not to the owner of a Treasure that granted the
       // action.  Effects such as Lash explicitly target any player instead.
-      const cards = getPlayerTurnOrderCards(g)
-        .filter(card => effect.target !== 'self' || card.cardId === currentPlayerId || card.cardId === 'wild')
+      const cards = getPlayerTurnOrderCards(g, effect.excludeWild === true)
+        .filter(card => effect.target !== 'self' || card.cardId === currentPlayerId ||
+          (!effect.excludeWild && card.cardId === 'wild'))
       if (cards.length === 0) {
         messages.push(logMessage(g, 'No player turn order card is available in the discard pile',
           'log.extraC.noPlayerTurnOrderCardInDiscard'))
@@ -4181,6 +4193,11 @@ export function createEffectResolver(services: EffectResolutionServices) {
       let targets = effect.target === 'doom_owner'
         ? getSelectedDamagePlayerTargets(g, currentPlayerId, effect.target, effect.selection)
         : getEffectPlayerTargets(g, resolution, currentPlayerId, effect.target, effect.selection)
+      if (effect.requireTargetDestructibleCard) {
+        const filter = effect.requireTargetDestructibleCard
+        targets = targets.filter(target => getCardChoices(g, target.playerId, filter.source)
+          .some(choice => matchesDestructibleCardFilter(choice, filter)))
+      }
       if (effect.preferTargetWithCardNamesInHand?.length) {
         const eligibleTargets = targets.filter(target => getPlayer(g, target.playerId).hand.some(cardId =>
           effect.preferTargetWithCardNamesInHand!.includes(getCard(cardId).name),
@@ -4797,7 +4814,7 @@ export function createEffectResolver(services: EffectResolutionServices) {
         : Math.max(0, (resolution.lastSelectedCardCost ?? 0) + effect.bonusOverLastSelection)
       let candidates = marketPileChoices(g, effect.cardType).filter(candidate =>
         candidate.remaining > 0 && (maxCost === undefined ||
-          getMarketCardCost(g, candidate.pileIndex, currentPlayerId) <= maxCost))
+          getCard(candidate.cardId).cost <= maxCost))
       if (effect.leastExpensive && candidates.length > 0) {
         const leastCost = Math.min(...candidates.map(candidate =>
           getMarketCardCost(g, candidate.pileIndex, currentPlayerId)))
@@ -5467,14 +5484,15 @@ export function createEffectResolver(services: EffectResolutionServices) {
       const targetContextPlayerId = effect.target === 'ally'
         ? resolution.sourcePlayerId ?? currentPlayerId
         : currentPlayerId
-      const eligibleChoice = (choice: CardChoice) =>
-        getCard(choice.cardId).cannotBeDestroyed !== true &&
-        (!effect.discardTopOnly || choice.zone !== 'discard' || choice.index === 0) &&
-        (!effect.cardType || getCard(choice.cardId).type === effect.cardType) &&
-        (!effect.cardTypes || effect.cardTypes.includes(getCard(choice.cardId).type)) &&
-        getCard(choice.cardId).cost >= (effect.minCost ?? 0)
-      let targetRefs = getSelectedPlayerTargets(g, targetContextPlayerId, effect.target ?? 'self')
-      if (effect.target && effect.target !== 'self') {
+      const eligibleChoice = (choice: CardChoice) => matchesDestructibleCardFilter(choice, effect)
+      const lockedPlayerId = effect.targetFromPreviousEffect ? resolution.effectPlayerId : undefined
+      const lockedPlayer = lockedPlayerId && g.players.some(player => player.id === lockedPlayerId)
+        ? lockedPlayerId
+        : undefined
+      let targetRefs = lockedPlayer
+        ? getSelectedPlayerTargets(g, lockedPlayer, 'self')
+        : getSelectedPlayerTargets(g, targetContextPlayerId, effect.target ?? 'self')
+      if ((effect.target && effect.target !== 'self') || lockedPlayer) {
         targetRefs = targetRefs.filter(target =>
           getCardChoices(g, target.playerId, source).some(eligibleChoice))
       }
@@ -5485,7 +5503,7 @@ export function createEffectResolver(services: EffectResolutionServices) {
         messages.push(...pauseEffect(g, resolution, effect, decision))
         return messages
       }
-      const targetPlayerId = targetRefs[0]?.playerId ?? currentPlayerId
+      const targetPlayerId = lockedPlayer ?? targetRefs[0]?.playerId ?? currentPlayerId
       resolution.effectPlayerId = targetPlayerId
       const candidates = getCardChoices(g, targetPlayerId, source).filter(eligibleChoice)
       const max = Math.min(Math.max(0, effect.maxAmount ?? 1), candidates.length)
@@ -5704,6 +5722,11 @@ export function createEffectResolver(services: EffectResolutionServices) {
       const choicePlayerId = resolution.effectPlayerId ?? currentPlayerId
       const availableOptionIds = availableCardEffectOptionIds(effect.options, condition =>
         conditionMatches(g, choicePlayerId, condition, resolution))
+      if (availableOptionIds.size === 0) {
+        messages.push(logMessage(g, 'No effect option is currently available',
+          'log.extraE.noEffectOptionAvailable'))
+        continue
+      }
       if (effect.options.length === 1) {
         const option = effect.options[0]!
         if (availableOptionIds.has(option.id)) {
@@ -5786,6 +5809,12 @@ export function createEffectResolver(services: EffectResolutionServices) {
       const limit = effect.amount === 'unlimited' ? 'unlimited' : Math.max(1, effect.amount)
       if (effect.breachIndices?.length) {
         turnEffects.prepSpellLimitByBreach ??= {}
+        if (effect.openedOnly === true || turnEffects.prepSpellLimitOpenedOnlyByBreach) {
+          turnEffects.prepSpellLimitOpenedOnlyByBreach ??= {}
+          for (const breachIndex of effect.breachIndices) {
+            turnEffects.prepSpellLimitOpenedOnlyByBreach[breachIndex] = effect.openedOnly === true
+          }
+        }
         for (const breachIndex of effect.breachIndices) {
           turnEffects.prepSpellLimitByBreach[breachIndex] = limit
         }
@@ -5797,7 +5826,8 @@ export function createEffectResolver(services: EffectResolutionServices) {
         { breaches: effect.breachIndices.map(index => toRoman(index)).join(','), limit }))
       } else {
         turnEffects.prepSpellLimit = limit
-        turnEffects.prepSpellLimitByBreach = {}
+        if (effect.openedOnly === true) turnEffects.prepSpellLimitOpenedOnly = true
+        else delete turnEffects.prepSpellLimitOpenedOnly
         messages.push(logMessage(g, limit === 'unlimited'
           ? 'Any number of spells may be prepped on each breach this turn'
           : `Up to ${limit} spells may be prepped on each breach this turn`,

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame, resolveEffects } from '../../aeons-end-engine/src/engine'
 
@@ -14,7 +15,7 @@ async function tokenLabel(page: Page, key: string): Promise<string> {
 }
 
 async function loadReorderFixture(page: Page): Promise<Record<string, string>> {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama'], 'rageborne'))
   const player = game.players[0]!
   game.currentTurn = player.id
   game.currentPhase = 'main'

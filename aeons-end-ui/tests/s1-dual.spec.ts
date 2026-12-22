@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { resumeLatestSave } from './helpers'
 import { ALL_MARKET_CARDS, INITIAL_CARDS, createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame } from '../../aeons-end-engine/src/engine'
@@ -8,7 +9,7 @@ const dualSpellId = [...Object.values(ALL_MARKET_CARDS), ...Object.values(INITIA
   .find(card => card.type === 'spell' && card.dualBreach === true)?.id ?? null
 
 function dualSave(name: string, mutate?: (game: GameState) => void) {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama']))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama']))
   const activePlayer = game.players[0]!
   game.currentTurn = activePlayer.id
   game.currentPhase = 'main'

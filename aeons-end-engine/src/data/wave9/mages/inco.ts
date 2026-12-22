@@ -22,7 +22,13 @@ export const INCO_CARDS: Record<string, CardDef> = {
           { id: 'aether', label: 'Gain 1 Aether', labelKey: 'engine.wave9.genesisEmerald.aether', effects: [{ kind: 'gain_aether', amount: 1 }] },
           {
             id: 'firethorn', label: 'Discard 2 cards to gain the top Firethorn', labelKey: 'engine.wave9.genesisEmerald.firethorn',
-            condition: { kind: 'hand_card_count', cardTypes: ['gem', 'relic', 'spell'], minCost: 0, comparison: 'at_least', count: 2 },
+            condition: {
+              kind: 'all_of',
+              conditions: [
+                { kind: 'zone_card_count', zone: 'hand', comparison: 'at_least', count: 2 },
+                { kind: 'has_mage_specific_deck_card', player: 'source' },
+              ],
+            },
             effects: [
               { kind: 'discard_cards', source: 'hand', amount: 2, minAmount: 2, maxAmount: 2 },
               { kind: 'gain_specific_deck_top', target: 'any_player', destination: 'discard_top' },

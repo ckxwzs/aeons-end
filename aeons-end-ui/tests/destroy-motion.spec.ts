@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createVisibleGame } from './hidden-season-helpers'
 import { resumeLatestSave } from './helpers'
 import { ALL_NEMESIS_CARDS, createTwoPlayerScenario } from '../../aeons-end-engine/src/data'
 import { createGame, resolveEffects } from '../../aeons-end-engine/src/engine'
@@ -16,7 +17,7 @@ function saveFor(game: GameState) {
 }
 
 function gatherDarknessSave(targetIndex = 0) {
-  const game = createGame(createTwoPlayerScenario(['jian', 'brama']))
+  const game = createVisibleGame(createTwoPlayerScenario(['jian', 'brama']))
   const player = game.players[targetIndex]!
   game.currentTurn = game.players[0]!.id
   game.currentPhase = 'main'

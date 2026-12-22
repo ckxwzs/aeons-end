@@ -1,15 +1,16 @@
 import {
   ALL_MARKET_CARDS,
   ALL_NEMESIS_CARDS,
-  BASIC_NEMESIS_CARDS_BY_TIER,
   INITIAL_CARDS,
   MAGES,
   MAGE_UNIQUE_CARDS,
   NEMESES,
+  WAVE1_BASIC_NEMESIS_CARDS_BY_TIER,
   getCard,
 } from '@engine/data'
 import type { MageDef } from '@engine/data'
 import type { NemesisDef } from '@engine/types'
+import { isHiddenCard, isHiddenMage, isHiddenMarketCard, isHiddenNemesis } from './content-visibility'
 
 export const CODEX_TIERS = [1, 2, 3] as const
 export type CodexTier = typeof CODEX_TIERS[number]
@@ -59,24 +60,28 @@ function uniqueIds(ids: string[]): string[] {
 
 const nemesisUniqueIds = new Set<string>()
 const nemesisStrikeIds = new Set<string>()
-for (const nemesis of Object.values(NEMESES)) {
+for (const nemesis of Object.values(NEMESES).filter(definition => !isHiddenNemesis(definition.type))) {
   for (const tier of CODEX_TIERS) {
-    for (const cardId of nemesis.uniqueCardIdsByTier[tier] ?? []) nemesisUniqueIds.add(cardId)
+    for (const cardId of nemesis.uniqueCardIdsByTier[tier] ?? []) {
+      if (!isHiddenCard(cardId)) nemesisUniqueIds.add(cardId)
+    }
   }
-  for (const cardId of nemesis.strikeCardIds ?? []) nemesisStrikeIds.add(cardId)
+  for (const cardId of nemesis.strikeCardIds ?? []) {
+    if (!isHiddenCard(cardId)) nemesisStrikeIds.add(cardId)
+  }
 }
 
 export const CODEX_BASIC_NEMESIS_BY_TIER: Record<CodexTier, string[]> = { 1: [], 2: [], 3: [] }
 const basicSeen = new Set<string>()
 for (const tier of CODEX_TIERS) {
-  for (const cardId of BASIC_NEMESIS_CARDS_BY_TIER[tier] ?? []) {
-    if (basicSeen.has(cardId)) continue
+  for (const cardId of WAVE1_BASIC_NEMESIS_CARDS_BY_TIER[tier] ?? []) {
+    if (isHiddenCard(cardId) || basicSeen.has(cardId)) continue
     basicSeen.add(cardId)
     CODEX_BASIC_NEMESIS_BY_TIER[tier].push(cardId)
   }
 }
 for (const card of Object.values(ALL_NEMESIS_CARDS)) {
-  if (card.set !== 'basic_nemesis') continue
+  if (card.set !== 'basic_nemesis' || isHiddenCard(card.id)) continue
   if (basicSeen.has(card.id) || nemesisUniqueIds.has(card.id) || nemesisStrikeIds.has(card.id)) continue
   const tier = 'tier' in card ? card.tier : undefined
   if (tier === 1 || tier === 2 || tier === 3) {
@@ -105,7 +110,7 @@ export function collectCodexNemesisSpecialCardIds(
   const taken = new Set([...uniqueCardIds, ...strikeCardIds])
   const result: string[] = []
   const add = (cardId: string) => {
-    if (taken.has(cardId) || (!ALL_NEMESIS_CARDS[cardId] && !ALL_MARKET_CARDS[cardId])) return
+    if (isHiddenCard(cardId) || taken.has(cardId) || (!ALL_NEMESIS_CARDS[cardId] && !ALL_MARKET_CARDS[cardId])) return
     taken.add(cardId)
     result.push(cardId)
   }
@@ -117,15 +122,19 @@ export function collectCodexNemesisSpecialCardIds(
     for (const cardId of nemesis.specificDiscardBuilder()) add(cardId)
   }
   for (const card of [...Object.values(ALL_NEMESIS_CARDS), ...Object.values(ALL_MARKET_CARDS)]) {
+    if (isHiddenCard(card.id) || isHiddenMarketCard(card)) continue
     if (nemesisCardSetMatches(card.set, nemesis)) add(card.id)
   }
   for (const card of Object.values(ALL_MARKET_CARDS)) {
+    if (isHiddenCard(card.id) || isHiddenMarketCard(card)) continue
     if (card.setupOnlyNemesisSupplyFor === nemesis.type) add(card.id)
   }
   return result
 }
 
-export const CODEX_NEMESES: CodexNemesisEntry[] = Object.values(NEMESES).map(definition => {
+export const CODEX_NEMESES: CodexNemesisEntry[] = Object.values(NEMESES)
+  .filter(definition => !isHiddenNemesis(definition.type))
+  .map(definition => {
   const uniqueByTier: Record<CodexTier, string[]> = {
     1: [...(definition.uniqueCardIdsByTier[1] ?? [])],
     2: [...(definition.uniqueCardIdsByTier[2] ?? [])],
@@ -142,7 +151,7 @@ export const CODEX_NEMESES: CodexNemesisEntry[] = Object.values(NEMESES).map(def
     specialCardIds,
     cardIds: uniqueIds([...uniqueCardIds, ...strikeCardIds, ...specialCardIds]),
   }
-})
+  })
 
 export const CODEX_NEMESIS_BY_TYPE: Record<string, CodexNemesisEntry> = Object.fromEntries(
   CODEX_NEMESES.map(entry => [entry.type, entry]),
@@ -150,9 +159,9 @@ export const CODEX_NEMESIS_BY_TYPE: Record<string, CodexNemesisEntry> = Object.f
 
 // Older printings share a display name with the current release. Keep their
 // engine ids and cards available while the Compendium defaults to one entry.
-export const CODEX_NEMESIS_ALIASES: Record<string, string> = {
-  crooked_mask_core: 'crooked_mask',
-}
+export const CODEX_NEMESIS_ALIASES: Record<string, string> = isHiddenNemesis('crooked_mask')
+  ? {}
+  : { crooked_mask_core: 'crooked_mask' }
 
 export function resolveCodexNemesisType(type: string): string {
   const preferred = CODEX_NEMESIS_ALIASES[type]
@@ -173,7 +182,9 @@ export const CODEX_DEFAULT_NEMESES: CodexNemesisEntry[] = CODEX_NEMESES.filter(e
   isDefaultVisibleCodexNemesis(entry.type),
 )
 
-export const CODEX_MAGES: CodexMageEntry[] = Object.values(MAGES).map(definition => {
+export const CODEX_MAGES: CodexMageEntry[] = Object.values(MAGES)
+  .filter(definition => !isHiddenMage(definition.type))
+  .map(definition => {
   const uniqueCardIds = [...(MAGE_UNIQUE_CARDS[definition.type] ?? [])]
   const counts = new Map<string, number>()
   for (const cardId of definition.startDeck) counts.set(cardId, (counts.get(cardId) ?? 0) + 1)
@@ -186,7 +197,7 @@ export const CODEX_MAGES: CodexMageEntry[] = Object.values(MAGES).map(definition
     ...(definition.swapZone ?? []),
   ])
   return { type: definition.type, definition, uniqueCardIds, startingDeck, cardIds }
-})
+  })
 
 export const CODEX_MAGE_BY_TYPE: Record<string, CodexMageEntry> = Object.fromEntries(
   CODEX_MAGES.map(entry => [entry.type, entry]),
@@ -215,17 +226,25 @@ function byNemesisOrder(left: string, right: string): number {
 const mageUniqueIds = CODEX_MAGES.flatMap(entry => entry.uniqueCardIds)
 const mageUniqueIdSet = new Set(mageUniqueIds)
 
-const marketGems = Object.values(ALL_MARKET_CARDS).filter(card => card.type === 'gem').map(card => card.id).sort(byCostThenName)
-const marketRelics = Object.values(ALL_MARKET_CARDS).filter(card => card.type === 'relic').map(card => card.id).sort(byCostThenName)
-const marketSpells = Object.values(ALL_MARKET_CARDS).filter(card => card.type === 'spell').map(card => card.id).sort(byCostThenName)
-const basicCardIds = ['crystal', 'spark', 'wave9_crystal', 'wave9_spark'].filter(cardId => INITIAL_CARDS[cardId])
+const marketGems = Object.values(ALL_MARKET_CARDS)
+  .filter(card => card.type === 'gem' && !isHiddenMarketCard(card))
+  .map(card => card.id).sort(byCostThenName)
+const marketRelics = Object.values(ALL_MARKET_CARDS)
+  .filter(card => card.type === 'relic' && !isHiddenMarketCard(card))
+  .map(card => card.id).sort(byCostThenName)
+const marketSpells = Object.values(ALL_MARKET_CARDS)
+  .filter(card => card.type === 'spell' && !isHiddenMarketCard(card))
+  .map(card => card.id).sort(byCostThenName)
+const basicCardIds = ['crystal', 'spark'].filter(cardId => INITIAL_CARDS[cardId] && !isHiddenCard(cardId))
 const upgradeCardIds = Object.values(INITIAL_CARDS)
-  .filter(card => card.type === 'breach_upgrade' && !mageUniqueIdSet.has(card.id))
+  .filter(card => card.type === 'breach_upgrade' && !isHiddenCard(card.id) && !mageUniqueIdSet.has(card.id))
   .map(card => card.id).sort(byCostThenName)
 const trinketCardIds = Object.values(INITIAL_CARDS)
-  .filter(card => card.mechanics?.includes('trinket') && !mageUniqueIdSet.has(card.id))
+  .filter(card => card.mechanics?.includes('trinket') && !isHiddenCard(card.id) && !mageUniqueIdSet.has(card.id))
   .map(card => card.id).sort(byCostThenName)
-const allNemesisCardIds = Object.keys(ALL_NEMESIS_CARDS).sort(byNemesisOrder)
+const allNemesisCardIds = Object.keys(ALL_NEMESIS_CARDS)
+  .filter(cardId => !isHiddenCard(cardId))
+  .sort(byNemesisOrder)
 
 export const CODEX_CARD_GROUPS: CodexCardGroup[] = [
   { category: 'gem', cardIds: marketGems },

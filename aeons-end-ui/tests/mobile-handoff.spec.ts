@@ -71,11 +71,11 @@ test.describe('390×844 touch pass-and-play handoff', () => {
     await expect(passAndPlay).toBeChecked()
 
     const seedInput = page.getByLabel('Game seed', { exact: true })
-    await seedInput.fill('111')
+    await seedInput.fill('298')
     const applySeed = page.getByRole('button', { name: 'Apply seed', exact: true })
     await expectTapTarget(page, applySeed)
     await applySeed.tap()
-    await expect(seedInput).toHaveValue('111')
+    await expect(seedInput).toHaveValue('298')
 
     const startGame = page.getByRole('button', { name: 'Start Game', exact: true })
     await expectTapTarget(page, startGame)
@@ -118,7 +118,7 @@ test.describe('390×844 touch pass-and-play handoff', () => {
     await expect(page.locator('.app')).toHaveAttribute('data-mobile-pane', 'nemesis')
     await revealedCard.tap()
 
-    // Seed 111 draws the second Mage again after the Nemesis, then the first Mage.
+    // Seed 298 draws the second Mage again after the Nemesis, then the first Mage.
     await expect(handoff.getByRole('heading')).toHaveText(`Pass to ${firstMageName}`)
     await initialReady.tap()
     await expect(handoff).toBeHidden()

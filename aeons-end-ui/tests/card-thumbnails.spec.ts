@@ -50,7 +50,7 @@ test.describe('card thumbnails', () => {
     const client = await page.context().newCDPSession(page)
     await client.send('Network.enable')
     await client.send('Network.setCacheDisabled', { cacheDisabled: true })
-    await page.addInitScript(() => { Math.random = () => 0 })
+    await page.addInitScript(() => { Math.random = () => 7.939524948596955e-9 })
     await page.goto('/?lang=en')
     await expect(page.getByRole('button', { name: 'Start Game', exact: true })).toBeVisible()
 

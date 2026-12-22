@@ -1,17 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { selectMage } from './helpers'
+import { startGameWithMages } from './hidden-season-helpers'
 
 async function startGame(page: Page, mage1: string, mage2 = 'jian') {
-  await page.goto('/')
-  await page.evaluate(() => localStorage.clear())
-  await page.reload()
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — First Player' })
-    .getByRole('tab', { name: 'Wave 9' }).click()
-  await selectMage(page, 1, mage1)
-  await page.getByRole('tablist', { name: 'Mage Wave Tabs — Second Player' })
-    .getByRole('tab', { name: 'Wave 1' }).click()
-  await selectMage(page, 2, mage2)
-  await page.getByRole('button', { name: 'Start Game' }).click()
+  await startGameWithMages(page, [mage1, mage2])
   for (let attempt = 0; attempt < 20; attempt++) {
     const continueButton = page.getByRole('button', { name: 'Continue', exact: true })
     if (await continueButton.isVisible().catch(() => false)) {
