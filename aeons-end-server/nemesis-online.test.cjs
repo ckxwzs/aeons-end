@@ -76,17 +76,20 @@ test('nemesis projections expose public counters and pile counts without leaking
     const text0 = JSON.stringify(seat0);
     const text1 = JSON.stringify(seat1);
     for (const secret of [
-      'SECRET_OWN_DECK', 'SECRET_OWN_DISCARD', 'SECRET_OWN_SPECIFIC',
+      'SECRET_OWN_DECK', 'SECRET_OWN_SPECIFIC',
       'SECRET_NEMESIS_DECK', 'SECRET_TURN_DECK', 'SECRET_TURN_DISCARD',
       'SECRET_CORRUPTION', 'SECRET_STRIKE_CARD', 'SECRET_STRIKE_DISCARD',
     ]) {
       assert.equal(text0.includes(secret), false, `${spec.nemesis} seat 0 leaked ${secret}`);
       assert.equal(text1.includes(secret), false, `${spec.nemesis} seat 1 leaked ${secret}`);
     }
-    assert.equal(text0.includes('SECRET_OWN_HAND'), true, 'own hand stays visible to its seat');
-    assert.equal(text0.includes('SECRET_OTHER_HAND'), false);
-    assert.equal(text1.includes('SECRET_OTHER_HAND'), true);
-    assert.equal(text1.includes('SECRET_OWN_HAND'), false);
+    assert.equal(text0.includes('SECRET_OWN_HAND'), true, 'shared own hand stays visible');
+    assert.equal(text0.includes('SECRET_OTHER_HAND'), true, 'shared ally hand stays visible');
+    assert.equal(text1.includes('SECRET_OTHER_HAND'), true, 'shared other hand stays visible');
+    assert.equal(text1.includes('SECRET_OWN_HAND'), true, 'shared ally hand stays visible');
+    assert.equal(text0.includes('SECRET_OWN_DISCARD'), true, 'shared discard stays visible');
+    assert.equal(text1.includes('SECRET_OWN_DISCARD'), true, 'shared discard stays visible');
+    assert.deepEqual(seat0.players[0].discard, ['SECRET_OWN_DISCARD']);
 
     if (spec.counters) assert.deepEqual(seat0.nemesis.counters, spec.counters);
     else assert.equal(seat0.nemesis.counters, undefined);
@@ -396,9 +399,15 @@ test('Oracle Vortex ordering exposes masked order actions, replays both players 
   assert.equal(seatOneView.actions.length, 0, 'The non-owner receives no order actions');
   const ownerText = JSON.stringify(ownerView);
   const otherText = JSON.stringify(seatOneView);
+  const sharedPublic = new Set(state.game.players.flatMap((player) => [
+    ...player.hand,
+    ...player.discard,
+    ...player.playedThisTurn,
+    ...(player.playerCardsInPlay ?? []),
+  ]));
   for (const candidate of decision.candidates) {
     if (!state.game.market.piles.some((pile) => pile.cardId === candidate.cardId) &&
-      !state.game.players[1].hand.includes(candidate.cardId)) {
+      !sharedPublic.has(candidate.cardId)) {
       assert.equal(otherText.includes(candidate.cardId), false,
         `Other seat must not see face-down card ${candidate.cardId}`);
     }
@@ -622,10 +631,10 @@ test('Afflict in three-player online matches asks twice, excludes the first reci
   assert.equal(firstDecides.length, 3, 'Every player is offered for the first choice');
   assert.equal(match.project(state, 1).actions.length, 0);
   assert.equal(match.project(state, 2).actions.length, 0);
-  assert.equal('hand' in match.project(state, 1).players[0], false);
-  assert.ok(Array.isArray(match.project(state, 0).players[0].hand));
+  assert.deepEqual(match.project(state, 1).players[0].hand, state.game.players[0].hand);
+  assert.deepEqual(match.project(state, 0).players[0].hand, state.game.players[0].hand);
   assert.equal(JSON.stringify(match.project(state, 1)).includes(
-    JSON.stringify(state.game.players[0].hand)), false, 'Other seats keep hidden hands');
+    JSON.stringify(state.game.players[0].hand)), true, 'All seats share hands');
 
   const chosenFirst = firstDecides.find((action) =>
     action.args[1].target.playerId === state.game.players[1].id);

@@ -76,7 +76,7 @@ async function boardSeq(page: Page): Promise<string> {
   return (await page.locator('[data-online-board]').getAttribute('data-seq')) ?? ''
 }
 
-test('online room creates, joins, syncs actions, keeps hands private, and resumes after reload', async ({ browser }) => {
+test('online room creates, joins, syncs actions, shares hands, and resumes after reload', async ({ browser }) => {
   test.setTimeout(60_000)
   const zhContext = await browser.newContext()
   const enContext = await browser.newContext()
@@ -127,11 +127,13 @@ test('online room creates, joins, syncs actions, keeps hands private, and resume
     const joinerViewPlayers = joinerState?.view.players ?? []
     expect(Array.isArray(creatorViewPlayers[0]?.hand)).toBe(true)
     expect((creatorViewPlayers[0]?.hand as string[]).length).toBe(5)
-    expect('hand' in (creatorViewPlayers[1] ?? {})).toBe(false)
+    expect(Array.isArray(creatorViewPlayers[1]?.hand)).toBe(true)
+    expect((creatorViewPlayers[1]?.hand as string[]).length).toBe(5)
     expect(creatorViewPlayers[1]?.handCount).toBe(5)
     expect(Array.isArray(joinerViewPlayers[1]?.hand)).toBe(true)
     expect(joinerViewPlayers[1]?.hand as string[]).toContain('buried_light')
-    expect('hand' in (joinerViewPlayers[0] ?? {})).toBe(false)
+    expect(Array.isArray(joinerViewPlayers[0]?.hand)).toBe(true)
+    expect((joinerViewPlayers[0]?.hand as string[]).length).toBe(5)
     expect(joinerViewPlayers[0]?.handCount).toBe(5)
 
     await expect(zhPage.locator('[data-online-hand]')).toBeVisible()
@@ -150,9 +152,9 @@ test('online room creates, joins, syncs actions, keeps hands private, and resume
     const playedEnState = lastState(enStates, roomCode)
     expect((playedZhState?.view.players[0]?.hand as string[]).length).toBe(4)
     expect(playedZhState?.view.players[0]?.handCount).toBe(4)
-    expect('hand' in (playedZhState?.view.players[1] ?? {})).toBe(false)
+    expect(Array.isArray(playedZhState?.view.players[1]?.hand)).toBe(true)
     expect(playedEnState?.view.players[0]?.handCount).toBe(4)
-    expect('hand' in (playedEnState?.view.players[0] ?? {})).toBe(false)
+    expect(Array.isArray(playedEnState?.view.players[0]?.hand)).toBe(true)
     expect((playedEnState?.view.players[1]?.hand as string[]).length).toBe(5)
     await expect.poll(() => zhPage.locator('[data-online-hand]').innerHTML()).not.toBe(zhHandBefore)
 
@@ -172,7 +174,7 @@ test('online room creates, joins, syncs actions, keeps hands private, and resume
     expect(resumedState?.seatIndex).toBe(0)
     expect(resumedState?.seq).toBe(1)
     expect((resumedState?.view.players[0]?.hand as string[]).length).toBe(4)
-    expect('hand' in (resumedState?.view.players[1] ?? {})).toBe(false)
+    expect(Array.isArray(resumedState?.view.players[1]?.hand)).toBe(true)
     await expect.poll(() => boardSeq(enPage)).toBe('1')
 
     await zhPage.locator('[data-online-action="endTurn"]').click()

@@ -69,17 +69,13 @@ test('projects the documented whitelist for every seat', () => {
       const original = game.players[index];
       const projected = view.players[index];
       const expectedKeys = [
-        'aether', 'breaches', 'chargeThreshold', 'charges', 'deckCount', 'discardCount',
-        'exhausted', 'hp', 'id', 'inPlay', 'mageType', 'maxHp', 'playedThisTurn', 'handCount',
+        'aether', 'breaches', 'chargeThreshold', 'charges', 'deckCount', 'discard',
+        'discardCount', 'exhausted', 'hand', 'hp', 'id', 'inPlay', 'mageType', 'maxHp',
+        'playedThisTurn', 'handCount',
       ].sort();
-      if (index === seat) {
-        expectedKeys.push('hand');
-        expectedKeys.sort();
-        assert.deepEqual(projected.hand, original.hand);
-      } else {
-        assert.equal('hand' in projected, false);
-      }
       assert.deepEqual(Object.keys(projected).sort(), expectedKeys);
+      assert.deepEqual(projected.hand, original.hand);
+      assert.deepEqual(projected.discard, original.discard);
       assert.equal(projected.id, original.id);
       assert.equal(projected.mageType, original.mageType);
       assert.equal(projected.hp, original.hp);
@@ -97,15 +93,21 @@ test('projects the documented whitelist for every seat', () => {
   }
 });
 
-test('each seat only receives its own hand', () => {
+test('each seat receives all shared hands and ordered discards', () => {
   const game = makeGame(['lash', 'mist']);
+  game.players[0].discard = ['crystal', 'spark'];
+  game.players[1].discard = ['jade', 'immolate'];
   const seat0 = projectBoard(game, 0);
   const seat1 = projectBoard(game, 1);
-  assert.deepEqual(seat0.players[0].hand, game.players[0].hand);
-  assert.equal('hand' in seat0.players[1], false);
-  assert.deepEqual(seat1.players[1].hand, game.players[1].hand);
-  assert.equal('hand' in seat1.players[0], false);
-  assert.equal(JSON.stringify(seat0).includes(game.players[1].hand[0]), false);
+  for (const [seat, view] of [[0, seat0], [1, seat1]]) {
+    for (let index = 0; index < game.players.length; index += 1) {
+      assert.deepEqual(view.players[index].hand, game.players[index].hand, `seat ${seat} hand ${index}`);
+      assert.deepEqual(view.players[index].discard, game.players[index].discard, `seat ${seat} discard ${index}`);
+    }
+  }
+  assert.deepEqual(seat0.players[0].discard, ['crystal', 'spark']);
+  assert.deepEqual(seat1.players[1].discard, ['jade', 'immolate']);
+  assert.equal(JSON.stringify(seat0).includes(game.players[1].hand[0]), true);
 });
 
 test('computes aether, charges, breach status and play area entity fields', () => {
@@ -167,7 +169,7 @@ test('computes aether, charges, breach status and play area entity fields', () =
   }
 });
 
-test('does not leak hidden markers, decks, other hands, decisions or face-down cards', () => {
+test('does not leak hidden markers, decks, decisions or face-down cards', () => {
   const game = clone(makeGame(['lash', 'mist']));
   const markers = [
     'SECRET_HISTORY', 'SECRET_LOG', 'SECRET_OWN_DECK',
@@ -198,7 +200,7 @@ test('does not leak hidden markers, decks, other hands, decisions or face-down c
     walkKeys(view, (key) => seenKeys.add(key));
     for (const forbidden of [
       'seed', 'rngState', 'scenario', 'pendingDecision', 'pendingEffect',
-      'deck', 'discard', 'log', 'history', 'preppedSpellFaceDown',
+      'deck', 'log', 'history', 'preppedSpellFaceDown',
       'instanceId', 'cardType', 'placedAt',
     ]) {
       assert.equal(seenKeys.has(forbidden), false, `forbidden key ${forbidden}`);
@@ -206,7 +208,8 @@ test('does not leak hidden markers, decks, other hands, decisions or face-down c
   }
 
   const seat0 = projectBoard(game, 0);
-  assert.equal(JSON.stringify(seat0).includes('SECRET_OTHER_HAND'), false);
+  assert.equal(JSON.stringify(seat0).includes('SECRET_OTHER_HAND'), true);
+  assert.deepEqual(seat0.players[1].hand, game.players[1].hand);
   assert.deepEqual(seat0.players[0].breaches[0], {
     index: 1,
     status: 'open',
@@ -219,6 +222,7 @@ test('does not leak hidden markers, decks, other hands, decisions or face-down c
   const seat1 = projectBoard(game, 1);
   assert.equal(seat1.players[1].hand.includes('SECRET_OTHER_HAND'), true);
   assert.equal(JSON.stringify(seat1).includes('SECRET_OTHER_HAND'), true);
+  assert.deepEqual(seat1.players[0].hand, game.players[0].hand);
   assert.deepEqual(seat1.players[0].breaches[0], {
     index: 1,
     status: 'open',
@@ -228,7 +232,6 @@ test('does not leak hidden markers, decks, other hands, decisions or face-down c
     present: true,
     focusDirection: 'north',
   });
-  assert.equal('hand' in seat1.players[0], false);
 });
 
 test('result is plain JSON, has no references and does not mutate the game', () => {
@@ -248,6 +251,8 @@ test('result is plain JSON, has no references and does not mutate the game', () 
   assert.equal(JSON.stringify(game), before);
 
   view.players[0].hand.push('MUTATED_HAND');
+  view.players[0].discard.push('MUTATED_DISCARD');
+  view.players[1].hand.push('MUTATED_OTHER_HAND');
   view.players[0].playedThisTurn.push('MUTATED_PLAYED');
   view.players[0].breaches[0].preppedSpells.push('MUTATED_SPELL');
   view.players[0].inPlay.push('MUTATED_IN_PLAY');
@@ -257,6 +262,8 @@ test('result is plain JSON, has no references and does not mutate the game', () 
 
   const again = projectBoard(base, 0);
   assert.equal(again.players[0].hand.includes('MUTATED_HAND'), false);
+  assert.equal(again.players[0].discard.includes('MUTATED_DISCARD'), false);
+  assert.equal(again.players[1].hand.includes('MUTATED_OTHER_HAND'), false);
   assert.equal(again.players[0].playedThisTurn.includes('MUTATED_PLAYED'), false);
   assert.equal(again.players[0].breaches[0].preppedSpells.includes('MUTATED_SPELL'), false);
   assert.equal(again.players[0].inPlay.includes('MUTATED_IN_PLAY'), false);
@@ -374,8 +381,12 @@ test('works with three and four seats and rejects invalid seats', () => {
   assert.equal(game.players.length, 4);
   for (let seat = 0; seat < 4; seat += 1) {
     const view = projectBoard(game, seat);
-    assert.equal(view.players.filter((player) => 'hand' in player).length, 1);
-    assert.equal('hand' in view.players[seat], true);
+    assert.equal(view.players.filter((player) => 'hand' in player).length, 4);
+    assert.equal(view.players.filter((player) => 'discard' in player).length, 4);
+    for (let index = 0; index < game.players.length; index += 1) {
+      assert.deepEqual(view.players[index].hand, game.players[index].hand);
+      assert.deepEqual(view.players[index].discard, game.players[index].discard);
+    }
   }
   assert.throws(() => projectBoard(game, -1), RangeError);
   assert.throws(() => projectBoard(game, 4), RangeError);

@@ -10,7 +10,8 @@ const MATCH_SEED = 1;
 
 const FORBIDDEN_VIEW_KEYS = new Set([
   'seed', 'rngState', 'scenario', 'pendingDecision', 'pendingEffect',
-  'deck', 'discard', 'preppedSpellFaceDown', 'log', 'history', 'state',
+  'deck', 'preppedSpellFaceDown', 'log', 'history', 'state', 'instanceId',
+  'token', 'seatToken', 'connectionId', 'cardInstanceStates',
 ]);
 
 function delay(ms) {
@@ -148,12 +149,9 @@ function hiddenCardIds(state, seat) {
   };
   for (let index = 0; index < game.players.length; index += 1) {
     const player = game.players[index];
-    if (index !== seat) addZone(player.hand);
     addZone(player.deck);
-    addZone(player.discard);
     addZone(player.swapZone);
     addZone(player.specificDeck);
-    addZone(player.playerCardsInPlay);
     for (const breach of player.breaches ?? []) {
       const spells = breach.prepSpells ?? [];
       const faceDown = breach.preppedSpellFaceDown ?? [];
@@ -195,20 +193,15 @@ function assertHiddenState(message, seat, state, stats) {
     assert.equal(FORBIDDEN_VIEW_KEYS.has(key), false, `view exposed forbidden key ${key}`);
   }
 
-  const handOwners = view.players.filter((player) => 'hand' in player).map((player) => player.id);
-  assert.deepEqual(handOwners, [state.seats[seat].playerId], 'only the receiving seat may see a hand');
+  assert.equal(view.players.length, state.game.players.length);
   view.players.forEach((player, index) => {
-    if (index === seat) {
-      assert.deepEqual(player.hand, state.game.players[index].hand);
-      return;
-    }
+    assert.deepEqual(player.hand, state.game.players[index].hand,
+      `seat ${seat} must see player ${index} hand`);
+    assert.deepEqual(player.discard, state.game.players[index].discard,
+      `seat ${seat} must see player ${index} ordered discard`);
     assert.equal(player.handCount, state.game.players[index].hand.length);
-    if (state.game.players[index].hand.length > 0) {
-      stats.opponentHandsHidden += 1;
-      const serializedHand = JSON.stringify(state.game.players[index].hand);
-      assert.equal(JSON.stringify(message).includes(`"hand":${serializedHand}`), false,
-        'opponent hand array must not be serialized in the message');
-    }
+    assert.equal(player.discardCount, state.game.players[index].discard.length);
+    if (state.game.players[index].hand.length > 0) stats.sharedHandsChecked += 1;
   });
 
   for (let index = 0; index < state.game.players.length; index += 1) {
@@ -279,7 +272,7 @@ test('two websocket clients play the seeded full match to game over with consist
   assert.deepEqual(broadcast0.connected, [0, 1]);
 
   let shadow = match.createMatch(CONFIG, MATCH_SEED);
-  const stats = { hiddenCardsChecked: 0, opponentHandsHidden: 0 };
+  const stats = { hiddenCardsChecked: 0, sharedHandsChecked: 0 };
   assert.equal(initial0.seatIndex, 0);
   assert.equal(initial1.seatIndex, 1);
   assert.equal(broadcast0.seatIndex, 0);
@@ -349,7 +342,7 @@ test('two websocket clients play the seeded full match to game over with consist
   assert.equal(latest[0].currentTurn, latest[1].currentTurn);
   assert.equal(latest[0].graveholdHp, latest[1].graveholdHp);
   assert.equal(stats.hiddenCardsChecked > 0, true, 'hidden cards should be checked');
-  assert.equal(stats.opponentHandsHidden > 0, true, 'opponent hands should be hidden during the match');
+  assert.equal(stats.sharedHandsChecked > 0, true, 'all shared hands should be checked during the match');
 
   const probeClient = first;
   probeClient.send({

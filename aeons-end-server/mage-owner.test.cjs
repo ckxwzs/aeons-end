@@ -362,7 +362,7 @@ test('select_breach ownership follows the rule: effect actor or affected Mage', 
   );
 });
 
-test('Indira hidden-hand spell selection stays with each ally and never exposes other hands', () => {
+test('Indira selection stays with each ally while shared hands remain visible', () => {
   for (const mages of [['indira', 'qu'], ['indira', 'qu', 'jian']]) {
     let state = match.createMatch({ mages, nemesis: 'rageborne', difficulty: 'standard' }, 7);
     const indira = playerByMage(state, 'indira');
@@ -385,12 +385,12 @@ test('Indira hidden-hand spell selection stays with each ally and never exposes 
     assert.equal(state.game.pendingDecision.kind, 'select_collective_cards');
     assert.deepEqual(actionsFor(state, indiraSeat), []);
     assert.equal('choice' in match.project(state, indiraSeat), false);
-    const indiraPayload = JSON.stringify({
-      view: match.project(state, indiraSeat),
-      actions: actionsFor(state, indiraSeat),
-    });
-    assert.equal(indiraPayload.includes('wave9_spark'), false);
-    assert.equal(indiraPayload.includes('immolate'), false);
+    const indiraView = match.project(state, indiraSeat);
+    assert.deepEqual(indiraView.players[quSeat].hand, ['wave9_spark']);
+    if (jian) assert.deepEqual(indiraView.players[seatFor(state, jian)].hand, ['immolate']);
+    assert.equal('choice' in indiraView, false);
+    assert.deepEqual(indiraView.actions, []);
+    assert.deepEqual(actionsFor(state, indiraSeat), []);
 
     const quDecides = decideActions(state, quSeat);
     assert.ok(quDecides.length > 0);

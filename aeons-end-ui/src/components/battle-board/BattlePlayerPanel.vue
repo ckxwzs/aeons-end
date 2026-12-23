@@ -82,7 +82,13 @@ const breaches = computed(() => (Array.isArray(props.player.breaches) ? props.pl
 const hand = computed(() => (Array.isArray(props.player.hand) ? props.player.hand : []))
 const played = computed(() => (Array.isArray(props.player.playedThisTurn) ? props.player.playedThisTurn : []))
 const inPlay = computed(() => (Array.isArray(props.player.inPlay) ? props.player.inPlay : []))
-const handCount = computed(() => (props.isSelf ? hand.value.length : props.player.handCount))
+const handCount = computed(() => (
+  props.isSelf || Array.isArray(props.player.hand) ? hand.value.length : props.player.handCount))
+const sharedHand = computed<string[] | null>(() =>
+  (!props.isSelf && Array.isArray(props.player.hand) ? hand.value : null))
+const sharedDiscard = computed<string[] | null>(() =>
+  (Array.isArray(props.player.discard) ? props.player.discard : null))
+const discardCount = computed(() => (sharedDiscard.value ? sharedDiscard.value.length : props.player.discardCount))
 
 const hpMax = computed(() => {
   const maxHp = props.player.maxHp
@@ -861,13 +867,82 @@ function onZoomCard(cardId: string | undefined, hidden: boolean) {
         @card-action="emit('act', $event)"
         @zoom="emit('zoom', $event)"
       />
-      <div v-else class="ob-hand ob-hand--hidden" data-online-opponent-hand :data-hand-count="handCount">
+      <div
+        v-else-if="sharedHand"
+        class="ob-hand ob-hand--shared"
+        data-online-opponent-hand
+        data-hand-shared="true"
+        :data-hand-count="handCount"
+      >
+        <div
+          v-for="(cardId, cardIndex) in sharedHand"
+          :key="`shared-hand-${cardIndex}-${cardId}`"
+          class="ob-hand-card ob-shared-card"
+          data-online-opponent-card
+          :data-card-id="cardId"
+        >
+          <BattleCard
+            :card-id="cardId"
+            size="hand"
+            :image-alt="cardName(cardId)"
+            @zoom="onZoomCard(cardId, false)"
+          />
+        </div>
+        <p v-if="!sharedHand.length" class="ob-empty ob-empty--tiny" data-online-opponent-hand-empty>
+          {{ t('online.emptyHand') }}
+        </p>
+      </div>
+      <div
+        v-else
+        class="ob-hand ob-hand--hidden"
+        data-online-opponent-hand
+        data-hand-shared="false"
+        :data-hand-count="handCount"
+      >
         <div v-for="slot in Math.min(handCount, 8)" :key="slot" class="ob-hand-back">
           <img :src="playerCardBackUrl()" :alt="t('online.hiddenCard')" draggable="false" />
         </div>
         <span class="ob-empty ob-empty--tiny">{{ t('online.handCount', { count: handCount }) }}</span>
       </div>
       <p v-if="isSelf && !onlineHandCards.length" class="ob-empty">{{ t('online.emptyHand') }}</p>
+    </section>
+
+    <section class="ob-discard-section" data-online-discard-section>
+      <div class="ob-section-label">
+        {{ t('online.discard') }}
+        <span class="ob-section-count">· {{ t('online.discardCount', { count: discardCount }) }}</span>
+      </div>
+      <div
+        v-if="sharedDiscard"
+        class="ob-hand ob-discard-row"
+        data-online-discard
+        :data-discard-count="discardCount"
+      >
+        <div
+          v-for="(cardId, cardIndex) in sharedDiscard"
+          :key="`discard-${cardIndex}-${cardId}`"
+          class="ob-hand-card ob-discard-card"
+          data-online-discard-card
+          :data-card-id="cardId"
+          :data-discard-index="cardIndex"
+        >
+          <span v-if="cardIndex === 0" class="ob-discard-top" data-online-discard-top>
+            {{ t('online.discardTop') }}
+          </span>
+          <BattleCard
+            :card-id="cardId"
+            size="hand"
+            :image-alt="cardName(cardId)"
+            @zoom="onZoomCard(cardId, false)"
+          />
+        </div>
+        <p v-if="!sharedDiscard.length" class="ob-empty ob-empty--tiny" data-online-discard-empty>
+          {{ t('online.emptyDiscard') }}
+        </p>
+      </div>
+      <p v-else class="ob-empty ob-empty--tiny" data-online-discard-count-only>
+        {{ t('online.discardCount', { count: player.discardCount }) }}
+      </p>
     </section>
   </article>
 </template>

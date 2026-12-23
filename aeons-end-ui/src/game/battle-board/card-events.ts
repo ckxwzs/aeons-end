@@ -61,19 +61,18 @@ function breachCardState(game: GameState, instanceId: unknown, cardId: unknown):
   return sawFaceUp ? 'faceUp' : 'absent'
 }
 
-function temporaryZoneIsPublic(address: AnyRecord, seatPlayerId: string | undefined): boolean {
+function temporaryZoneIsPublic(address: AnyRecord): boolean {
   const zoneId = typeof address.zoneId === 'string' ? address.zoneId : ''
-  if (zoneId === 'temporary:nemesis_draw' || zoneId === 'temporary:strike_resolution') return true
   if (
-    zoneId.startsWith('temporary:deck_reveal:') ||
+    zoneId === 'temporary:nemesis_draw' ||
+    zoneId === 'temporary:strike_resolution' ||
+    zoneId === 'temporary:corruption_pending'
+  ) return true
+  return zoneId.startsWith('temporary:deck_reveal:') ||
     zoneId.startsWith('temporary:conjure:') ||
     zoneId.startsWith('temporary:corruption:') ||
     zoneId.startsWith('temporary:in_hand:') ||
     zoneId.startsWith('temporary:specific_deck:')
-  ) {
-    return typeof address.ownerId === 'string' && address.ownerId === seatPlayerId
-  }
-  return false
 }
 
 function eventZoneIsPublic(
@@ -88,7 +87,8 @@ function eventZoneIsPublic(
   if (typeof zone !== 'string' || zone.length === 0) return false
   switch (zone) {
     case 'hand':
-      return typeof address.ownerId === 'string' && address.ownerId === seatPlayerId
+    case 'discard':
+      return typeof address.ownerId === 'string' && address.ownerId.length > 0
     case 'played_this_turn':
     case 'player_cards_in_play':
     case 'nemesis_play_area':
@@ -99,7 +99,7 @@ function eventZoneIsPublic(
     case 'breach':
       return breachCardState(game, instanceId, cardId) === 'faceUp'
     case 'temporary':
-      return temporaryZoneIsPublic(address, seatPlayerId)
+      return temporaryZoneIsPublic(address)
     default:
       return false
   }

@@ -143,11 +143,13 @@ test('online board renders the battle board, actions stay authoritative and priv
     expect(typeof firstBreach.focusCount).toBe('number')
     expect(typeof firstBreach.focusToOpen).toBe('number')
 
-    // Hands stay private and only the own hand renders faces.
+    // Teammates share hands and discards, while the own panel keeps interactive hand cards.
     expect(Array.isArray(creatorState?.view.players[0]?.hand)).toBe(true)
-    expect('hand' in (creatorState?.view.players[1] ?? {})).toBe(false)
+    expect(Array.isArray(creatorState?.view.players[1]?.hand)).toBe(true)
+    expect(Array.isArray(creatorState?.view.players[1]?.discard)).toBe(true)
     expect(Array.isArray(joinerState?.view.players[1]?.hand)).toBe(true)
-    expect('hand' in (joinerState?.view.players[0] ?? {})).toBe(false)
+    expect(Array.isArray(joinerState?.view.players[0]?.hand)).toBe(true)
+    expect(Array.isArray(joinerState?.view.players[0]?.discard)).toBe(true)
     await expect(enPage.locator('[data-online-hand] [data-online-card-id="buried_light"]')).toHaveCount(1)
     await expect(zhPage.locator('[data-online-hand] [data-online-card-id="buried_light"]')).toHaveCount(0)
     expect(await zhPage.locator('body').innerHTML()).not.toContain('buried_light')
@@ -159,13 +161,14 @@ test('online board renders the battle board, actions stay authoritative and priv
     await zhPage.locator('[data-online-preview-close]').click()
     await expect(zhPage.locator('[data-online-preview]')).toHaveCount(0)
 
-    // Teammate switching shows the other Mage panel with hidden hand backs.
+    // Teammate switching shows the other Mage panel with shared face-up hand cards.
     await zhPage.locator('[data-online-seat="1"]').click()
     await expect(zhPage.locator('[data-online-player="1"]')).toBeVisible()
-    await expect(zhPage.locator('[data-online-opponent-hand]')).toBeVisible()
-    await expect(zhPage.locator('[data-online-opponent-hand] .ob-hand-back')).toHaveCount(5)
+    await expect(zhPage.locator('[data-online-opponent-hand][data-hand-shared="true"]')).toBeVisible()
+    await expect(zhPage.locator('[data-online-opponent-card]')).toHaveCount(5)
+    await expect(zhPage.locator('[data-online-opponent-hand] .ob-hand-back')).toHaveCount(0)
+    await expect(zhPage.locator('[data-online-opponent-card][data-card-id="buried_light"]')).toHaveCount(1)
     await expect(zhPage.locator('[data-online-hand]')).toHaveCount(0)
-    expect(await zhPage.locator('body').innerHTML()).not.toContain('buried_light')
     await zhPage.locator('[data-online-seat="0"]').click()
     await expect(zhPage.locator('[data-online-hand]')).toBeVisible()
 

@@ -62,12 +62,9 @@ function hiddenCardIds(state, seat) {
   };
   for (let index = 0; index < game.players.length; index += 1) {
     const player = game.players[index];
-    if (index !== seat) addZone(player.hand);
     addZone(player.deck);
-    addZone(player.discard);
     addZone(player.swapZone);
     addZone(player.specificDeck);
-    addZone(player.playerCardsInPlay);
     for (const breach of player.breaches ?? []) {
       const spells = breach.prepSpells ?? [];
       const faceDown = breach.preppedSpellFaceDown ?? [];

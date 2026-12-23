@@ -119,7 +119,8 @@ function assertHiddenState(message, expectedSeat, tokens) {
   }
   assert.equal(Array.isArray(view.players), true);
   view.players.forEach((player, index) => {
-    assert.equal('hand' in player, index === expectedSeat, `seat ${expectedSeat} hand visibility for player ${index}`);
+    assert.equal(Array.isArray(player.hand), true, `seat ${expectedSeat} hand visibility for player ${index}`);
+    assert.equal(Array.isArray(player.discard), true, `seat ${expectedSeat} discard visibility for player ${index}`);
   });
   const text = JSON.stringify(message);
   for (const token of tokens) {
@@ -179,10 +180,14 @@ test('two real websocket clients play a seeded match with hidden info, turn guar
     assert.deepEqual(state.connected, state === initial0 ? [0] : [0, 1]);
     assertHiddenState(state, seat, tokens);
   }
-  assert.equal('hand' in initial0.view.players[1], false);
+  assert.equal(Array.isArray(initial0.view.players[1].hand), true);
   assert.equal(Array.isArray(initial0.view.players[0].hand), true);
-  assert.equal('hand' in initial1.view.players[0], false);
+  assert.equal(Array.isArray(initial1.view.players[0].hand), true);
   assert.equal(Array.isArray(initial1.view.players[1].hand), true);
+  assert.deepEqual(initial0.view.players[1].hand, initial1.view.players[1].hand);
+  assert.deepEqual(initial0.view.players[0].hand, initial1.view.players[0].hand);
+  assert.equal(Array.isArray(initial0.view.players[0].discard), true);
+  assert.equal(Array.isArray(initial1.view.players[1].discard), true);
 
   let seq = 0;
   const latest = [initial0.view, initial1.view];

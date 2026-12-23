@@ -219,34 +219,32 @@ function projectBreach(breach: AnyRecord): BoardPlayer['breaches'][number] {
   return view
 }
 
-function projectPlayer(player: PlayerState, isSelf: boolean): BoardPlayer {
+function projectCardIds(cards: unknown): string[] {
+  return Array.isArray(cards)
+    ? cards.filter((cardId: unknown): cardId is string => typeof cardId === 'string')
+    : []
+}
+
+function projectPlayer(player: PlayerState): BoardPlayer {
   const raw = player as unknown as AnyRecord
-  const view: BoardPlayer = {
+  return {
     id: player.id,
     mageType: player.mageType,
     hp: finite(player.hp),
     charges: finite(raw.charge),
     aether: availableAetherForLocal(raw),
+    hand: projectCardIds(player.hand),
     handCount: Array.isArray(player.hand) ? player.hand.length : 0,
     deckCount: Array.isArray(player.deck) ? player.deck.length : 0,
+    discard: projectCardIds(player.discard),
     discardCount: Array.isArray(player.discard) ? player.discard.length : 0,
     maxHp: finite(raw.maxHp),
     chargeThreshold: finite(raw.chargeThreshold),
     exhausted: raw.exhausted === true,
-    playedThisTurn: Array.isArray(player.playedThisTurn)
-      ? player.playedThisTurn.filter((cardId: unknown): cardId is string => typeof cardId === 'string')
-      : [],
-    inPlay: Array.isArray(raw.playerCardsInPlay)
-      ? raw.playerCardsInPlay.filter((cardId: unknown): cardId is string => typeof cardId === 'string')
-      : [],
+    playedThisTurn: projectCardIds(player.playedThisTurn),
+    inPlay: projectCardIds(raw.playerCardsInPlay),
     breaches: Array.isArray(raw.breaches) ? raw.breaches.map(projectBreach) : [],
   }
-  if (isSelf) {
-    view.hand = Array.isArray(player.hand)
-      ? player.hand.filter((cardId: unknown): cardId is string => typeof cardId === 'string')
-      : []
-  }
-  return view
 }
 
 function projectPlayAreaCard(card: AnyRecord): BoardNemesis['playArea'][number] {
@@ -1090,7 +1088,7 @@ function projectView(game: GameState, seatIndex: number): BoardView {
     graveholdHp: finite(raw.gravehold?.hp),
     graveholdMaxHp: finite(raw.gravehold?.maxHp),
     nemesis: projectNemesis(nemesis),
-    players: players.map((player, index) => projectPlayer(player, index === seatIndex)),
+    players: players.map((player) => projectPlayer(player)),
     supply,
     actions,
   }

@@ -36,9 +36,7 @@ function hiddenCardIds(game, seat) {
   };
   for (let index = 0; index < game.players.length; index += 1) {
     const player = game.players[index];
-    if (index !== seat) add(player.hand);
     add(player.deck);
-    add(player.discard);
     add(player.swapZone);
     add(player.specificDeck);
     for (const breach of player.breaches ?? []) {
@@ -109,27 +107,31 @@ test('per-seat event projection keeps hidden copies as backs and never exposes i
   assert.deepEqual(seat0.events.map((event) => event.seq), [1, 2, 3, 4, 5, 6, 7]);
   assert.equal(seat0.events[0].cardId, 'crystal');
   assert.equal(seat0.events[1].cardId, 'SECRET_OWN_DRAW');
-  assert.equal(seat0.events[2].hidden, true);
-  assert.equal('cardId' in seat0.events[2], false);
-  assert.equal(seat0.events[3].hidden, true);
+  assert.equal(seat0.events[2].cardId, 'SECRET_OTHER_DRAW');
+  assert.equal(seat0.events[3].cardId, 'SECRET_DISCARD');
   assert.equal(seat0.events[4].hidden, true);
+  assert.equal('cardId' in seat0.events[4], false);
   assert.equal(seat0.events[5].hidden, true);
+  assert.equal('cardId' in seat0.events[5], false);
   assert.equal(seat0.events[6].cardId, 'spark');
 
   assert.equal(seat1.events[0].cardId, 'crystal');
-  assert.equal(seat1.events[1].hidden, true);
-  assert.equal('cardId' in seat1.events[1], false);
+  assert.equal(seat1.events[1].cardId, 'SECRET_OWN_DRAW');
   assert.equal(seat1.events[2].cardId, 'SECRET_OTHER_DRAW');
-  assert.equal(seat1.events[3].hidden, true);
-  assert.equal('cardId' in seat1.events[3], false);
+  assert.equal(seat1.events[3].cardId, 'SECRET_DISCARD');
   assert.equal(seat1.events[4].hidden, true);
+  assert.equal('cardId' in seat1.events[4], false);
   assert.equal(seat1.events[5].hidden, true);
+  assert.equal('cardId' in seat1.events[5], false);
+  assert.equal(seat1.events[6].cardId, 'spark');
   const seat0Text = JSON.stringify(seat0);
   const seat1Text = JSON.stringify(seat1);
-  for (const secret of ['SECRET_OTHER_DRAW', 'SECRET_DISCARD', 'SECRET_FACEDOWN', 'SECRET_DECK_DESTROY']) {
-    assert.equal(seat0Text.includes(secret), false, `seat 0 leaked ${secret}`);
+  for (const shared of ['SECRET_OWN_DRAW', 'SECRET_OTHER_DRAW', 'SECRET_DISCARD']) {
+    assert.equal(seat0Text.includes(shared), true, `seat 0 should see ${shared}`);
+    assert.equal(seat1Text.includes(shared), true, `seat 1 should see ${shared}`);
   }
-  for (const secret of ['SECRET_OWN_DRAW', 'SECRET_DISCARD', 'SECRET_FACEDOWN', 'SECRET_DECK_DESTROY']) {
+  for (const secret of ['SECRET_FACEDOWN', 'SECRET_DECK_DESTROY']) {
+    assert.equal(seat0Text.includes(secret), false, `seat 0 leaked ${secret}`);
     assert.equal(seat1Text.includes(secret), false, `seat 1 leaked ${secret}`);
   }
   for (const view of [seat0, seat1]) {
@@ -262,7 +264,7 @@ test('a full online match event stream stays contiguous and never leaks hidden c
   assert.ok(feedbackKinds.has('damage') || feedbackKinds.has('charge'));
 });
 
-test('event redaction ignores public copies and keeps hidden zones per seat', () => {
+test('event redaction shares revealed content and hides face-down or unknown zones', () => {
   const state = match.createMatch(CONFIG, 111);
   const game = state.game;
   const [seatZero, seatOne] = state.seats.map((seat) => seat.playerId);
@@ -302,18 +304,14 @@ test('event redaction ignores public copies and keeps hidden zones per seat', ()
   const seat0 = projectCardEvents(game, batch, 0);
   const seat1 = projectCardEvents(game, batch, 1);
 
-  assert.equal(seat0.events[0].hidden, true);
-  assert.equal('cardId' in seat0.events[0], false);
+  assert.equal(seat0.events[0].cardId, supplyCardId);
   assert.equal(seat1.events[0].cardId, supplyCardId);
-  assert.equal(seat0.events[1].hidden, true);
-  assert.equal('cardId' in seat0.events[1], false);
+  assert.equal(seat0.events[1].cardId, supplyCardId);
   assert.equal(seat1.events[1].cardId, supplyCardId);
   for (const view of [seat0, seat1]) {
     assert.equal(view.events[2].hidden, true);
     assert.equal('cardId' in view.events[2], false);
-    assert.equal(view.events[3].hidden, true);
-    assert.equal('cardId' in view.events[3], false);
-    assert.equal(view.events[4].hidden, true);
-    assert.equal('cardId' in view.events[4], false);
+    assert.equal(view.events[3].cardId, supplyCardId);
+    assert.equal(view.events[4].cardId, 'crystal');
   }
 });

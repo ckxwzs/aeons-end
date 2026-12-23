@@ -276,8 +276,10 @@ test('hidden prepped spell identity never reaches WebSocket state payloads', asy
     const nextSecond = await second.next((message) => message.type === 'state' && message.seq === 1);
     for (const message of [nextFirst, nextSecond]) {
       const text = JSON.stringify(message);
-      assert.equal(text.includes(SECRET_SPELL), false, 'next state payload leaked cast secret card');
-      assert.equal(text.includes(SECRET_NAME), false, 'next state payload leaked cast secret card');
+      assert.equal(text.includes(SECRET_SPELL), true, 'cast spell is now public in the owner discard');
+      assert.equal(text.includes(SECRET_NAME), false, 'discard payload never adds card names');
+      const discard = message.view.players.find((player) => player.id === 'wave1_JIAN').discard;
+      assert.ok(discard.includes(SECRET_SPELL), 'the cast spell enters the shared discard pile');
     }
   } finally {
     first.ws.close();

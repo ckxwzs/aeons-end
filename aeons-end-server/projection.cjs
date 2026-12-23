@@ -72,33 +72,31 @@ function projectBreach(breach) {
   return view;
 }
 
-function projectPlayer(player, isSelf) {
-  const view = {
+function projectCardIds(cards) {
+  return Array.isArray(cards)
+    ? cards.filter((cardId) => typeof cardId === 'string')
+    : [];
+}
+
+function projectPlayer(player) {
+  return {
     id: player.id,
     mageType: player.mageType,
     hp: finiteNumber(player.hp),
     charges: finiteNumber(player.charge),
     aether: availableAether(player),
+    hand: projectCardIds(player.hand),
     handCount: Array.isArray(player.hand) ? player.hand.length : 0,
     deckCount: Array.isArray(player.deck) ? player.deck.length : 0,
+    discard: projectCardIds(player.discard),
     discardCount: Array.isArray(player.discard) ? player.discard.length : 0,
     maxHp: finiteNumber(player.maxHp),
     chargeThreshold: finiteNumber(player.chargeThreshold),
     exhausted: player.exhausted === true,
-    playedThisTurn: Array.isArray(player.playedThisTurn)
-      ? player.playedThisTurn.filter((cardId) => typeof cardId === 'string')
-      : [],
-    inPlay: Array.isArray(player.playerCardsInPlay)
-      ? player.playerCardsInPlay.filter((cardId) => typeof cardId === 'string')
-      : [],
+    playedThisTurn: projectCardIds(player.playedThisTurn),
+    inPlay: projectCardIds(player.playerCardsInPlay),
     breaches: Array.isArray(player.breaches) ? player.breaches.map(projectBreach) : [],
   };
-  if (isSelf) {
-    view.hand = Array.isArray(player.hand)
-      ? player.hand.filter((cardId) => typeof cardId === 'string')
-      : [];
-  }
-  return view;
 }
 
 function projectPlayAreaCard(card) {
@@ -197,7 +195,7 @@ function projectBoard(game, seatIndex) {
     graveholdHp: finiteNumber(game.gravehold?.hp),
     graveholdMaxHp: finiteNumber(game.gravehold?.maxHp),
     nemesis: projectNemesis(nemesis),
-    players: players.map((player, index) => projectPlayer(player, index === seatIndex)),
+    players: players.map(projectPlayer),
     supply: piles.map((pile) => ({
       cardId: pile.cardId,
       remaining: finiteNumber(pile.remaining),
@@ -257,19 +255,18 @@ function breachCardState(game, instanceId, cardId) {
   return sawFaceUp ? 'faceUp' : 'absent';
 }
 
-function temporaryZoneIsPublic(address, seatPlayerId) {
+function temporaryZoneIsPublic(address) {
   const zoneId = typeof address.zoneId === 'string' ? address.zoneId : '';
-  if (zoneId === 'temporary:nemesis_draw' || zoneId === 'temporary:strike_resolution') return true;
   if (
-    zoneId.startsWith('temporary:deck_reveal:')
+    zoneId === 'temporary:nemesis_draw'
+    || zoneId === 'temporary:strike_resolution'
+    || zoneId === 'temporary:corruption_pending'
+  ) return true;
+  return zoneId.startsWith('temporary:deck_reveal:')
     || zoneId.startsWith('temporary:conjure:')
     || zoneId.startsWith('temporary:corruption:')
     || zoneId.startsWith('temporary:in_hand:')
-    || zoneId.startsWith('temporary:specific_deck:')
-  ) {
-    return typeof address.ownerId === 'string' && address.ownerId === seatPlayerId;
-  }
-  return false;
+    || zoneId.startsWith('temporary:specific_deck:');
 }
 
 function eventZoneIsPublic(game, address, seatPlayerId, instanceId, cardId) {
@@ -278,7 +275,8 @@ function eventZoneIsPublic(game, address, seatPlayerId, instanceId, cardId) {
   if (typeof zone !== 'string' || zone.length === 0) return false;
   switch (zone) {
     case 'hand':
-      return typeof address.ownerId === 'string' && address.ownerId === seatPlayerId;
+    case 'discard':
+      return typeof address.ownerId === 'string' && address.ownerId.length > 0;
     case 'played_this_turn':
     case 'player_cards_in_play':
     case 'nemesis_play_area':
@@ -289,7 +287,7 @@ function eventZoneIsPublic(game, address, seatPlayerId, instanceId, cardId) {
     case 'breach':
       return breachCardState(game, instanceId, cardId) === 'faceUp';
     case 'temporary':
-      return temporaryZoneIsPublic(address, seatPlayerId);
+      return temporaryZoneIsPublic(address);
     default:
       return false;
   }

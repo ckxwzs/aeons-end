@@ -25,6 +25,7 @@ export interface OnlinePlayer {
   playedThisTurn: string[]
   breaches: OnlineBreach[]
   hand?: string[]
+  discard?: string[]
 }
 
 export interface OnlineNemesisCard {
