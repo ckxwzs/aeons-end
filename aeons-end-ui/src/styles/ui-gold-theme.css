@@ -462,7 +462,7 @@
   --setup-entity-control-width: clamp(156px, calc((var(--setup-layout-height, 560px) - 270px) * .67), 286px);
 }
 .setup.ui-gold-theme .setup-nemesis-column {
-  --setup-entity-control-width: clamp(176px, calc((var(--setup-layout-height, 560px) - 195px) * .7), 360px);
+  --setup-entity-control-width: clamp(176px, calc((var(--setup-layout-height, 560px) - 150px) * .7), 360px);
 }
 .setup.ui-gold-theme .setup-mage-field > .setup-field-label,
 .setup.ui-gold-theme .setup-mage-field > .wave-tabs {

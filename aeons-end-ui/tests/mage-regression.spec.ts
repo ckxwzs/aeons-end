@@ -132,8 +132,8 @@ async function dragLocatorToLocator(page: Page, source: Locator, target: Locator
   await page.mouse.up()
 }
 
-test('all new Wave 1 Mages can start with their boards visible', async ({ page }) => {
-  for (const mage of newMages) {
+for (const mage of newMages) {
+  test(`all new Wave 1 Mages can start with their boards visible: ${displayMageName(mage)} (${mage})`, async ({ page }) => {
     await resetSetup(page)
     await selectMage(page, 1, mage)
     await selectMage(page, 2, 'jian')
@@ -144,8 +144,8 @@ test('all new Wave 1 Mages can start with their boards visible', async ({ page }
     await page.locator('.char-btn').first().click()
     await expect(page.getByRole('img', { name: `${displayMageName(mage)} mage board` })).toBeVisible()
     await resolveAttackIfNeeded(page)
-  }
-})
+  })
+}
 
 test('Mage board modal stays above the hand and below the exit modal', async ({ page }) => {
   await resetSetup(page)

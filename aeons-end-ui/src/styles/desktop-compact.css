@@ -125,4 +125,47 @@
   .app:has(.player-area) .controls-utility {
     gap: 4px;
   }
+
+  .app:has(.player-area) .nemesis-live {
+    gap: 3px;
+    padding: 4px 6px;
+  }
+
+  .app:has(.player-area) .nemesis-live-head {
+    line-height: 1.15;
+  }
+
+  .app:has(.player-area) .nemesis-live-chip {
+    min-height: 16px;
+    padding: 0 5px;
+  }
+
+  .app:has(.player-area) .nemesis-live-forecast {
+    padding: 3px 6px;
+  }
+
+  .app:has(.player-area) .nemesis-live-forecast-label {
+    line-height: 1.1;
+  }
+
+  .app:has(.player-area) .nemesis-live-line {
+    font-size: 10px;
+    line-height: 1.24;
+  }
+
+  .app:has(.player-area) .nemesis-live-tracks {
+    gap: 3px;
+  }
+
+  .app:has(.player-area) .nemesis-live-track {
+    gap: 2px 5px;
+  }
+
+  .app:has(.player-area) .nemesis-live-step {
+    padding: 1px 4px;
+  }
+
+  .app:has(.player-area) .nemesis-live-detail {
+    line-height: 1.24;
+  }
 }
